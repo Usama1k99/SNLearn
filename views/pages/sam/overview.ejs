@@ -56,22 +56,17 @@
 <h2>How everything connects</h2>
 <div class="diagram-block"><div class="diagram-title">From an install to a decision</div><div class="mermaid">
 graph TD
-  subgraph Used
-    I["Software install&lt;br/&gt;cmdb_sam_sw_install"] --&gt; D["Discovery model&lt;br/&gt;cmdb_sam_sw_discovery_model"]
-    U["Subscription&lt;br/&gt;samp_sw_subscription"]
-  end
-  subgraph Bought
-    P["Purchase order,&lt;br/&gt;contract"] --&gt; E["Entitlement&lt;br/&gt;alm_license"]
-  end
-  D --&gt; M["Software model&lt;br/&gt;cmdb_software_product_model"]
-  E --&gt; M
-  U --&gt; M
+  I["Software install&lt;br/&gt;cmdb_sam_sw_install"] --&gt; D["Discovery model&lt;br/&gt;cmdb_sam_sw_discovery_model"]
+  D --&gt;|used| M["Software model&lt;br/&gt;cmdb_software_product_model"]
+  U["Subscription&lt;br/&gt;samp_sw_subscription"] --&gt;|used| M
+  P["Purchase order,&lt;br/&gt;contract"] --&gt; E["Entitlement&lt;br/&gt;alm_license"]
+  E --&gt;|bought| M
   M --&gt; R{"Reconciliation"}
   R --&gt; PR["Product result"] --&gt; SR["Software model result"] --&gt; LR["Licence metric result"]
   SR --&gt; O["Remediation options"]
   O --&gt; B["Buy"]
   O --&gt; X["Remove or reclaim"]
-  X -.-&gt; I
+  X -.-&gt;|"next scan"| I
   class M,R key
 </div></div>
 <p>The <strong>software model</strong> sits in the middle. Installs reach it from one side and entitlements from the other. If a product never shows a position, the two sides are pointing at different models. That is the first thing to check, and usually the last.</p>

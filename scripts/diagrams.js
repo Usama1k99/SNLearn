@@ -14,10 +14,10 @@
             themeVariables: {
                 fontFamily: css('--sans'), fontSize: '15px', background: panel,
                 primaryColor: ground, primaryTextColor: ink, primaryBorderColor: ink, secondaryColor: sunk, tertiaryColor: panel,
-                lineColor: ink2, textColor: ink, mainBkg: ground, nodeBorder: ink, clusterBkg: sunk, clusterBorder: rule, titleColor: ink,
+                lineColor: ink2, textColor: ink, mainBkg: ground, nodeBorder: ink, clusterBkg: 'transparent', clusterBorder: rule, titleColor: ink,
                 edgeLabelBackground: panel, actorBkg: ground, actorBorder: ink, actorTextColor: ink, actorLineColor: rule, signalColor: ink2, signalTextColor: ink,
                 labelBoxBkgColor: sunk, labelBoxBorderColor: ink, labelTextColor: ink, loopTextColor: ink, noteBkgColor: sunk, noteTextColor: ink, noteBorderColor: rule,
-                activationBkgColor: sunk, activationBorderColor: ink, sequenceNumberColor: ground, altBackground: sunk, attributeBackgroundColorOdd: ground, attributeBackgroundColorEven: panel,
+                activationBkgColor: sunk, activationBorderColor: ink, sequenceNumberColor: ground, altBackground: panel, attributeBackgroundColorOdd: ground, attributeBackgroundColorEven: panel,
                 stateBkg: ground, stateLabelColor: ink, compositeBackground: panel, compositeTitleBackground: sunk, compositeBorder: ink, transitionColor: ink2, specialStateColor: ink, innerEndBackground: ground, classText: ink
             },
             themeCSS: `.node rect,.node polygon,.node path,.node circle{stroke-width:2px} .key rect,.key polygon,.key path{stroke:${line}!important;stroke-width:4px!important} .edgePath .path,.flowchart-link{stroke-width:2.5px} .cluster rect{rx:6px;ry:6px} .edgeLabel{font-size:14px} .edgeLabel rect,.edgeLabel .label rect{opacity:1!important;fill:${panel}!important} .flowchart-link.hot{stroke:${line}!important;stroke-width:4.5px}`,

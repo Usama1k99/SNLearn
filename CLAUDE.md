@@ -172,7 +172,7 @@ Blocks to use. Copy one from an existing page:
 | Code | `div.code-block > div.code-header > span.code-lang`, then `pre > code.language-javascript` |
 | Diagram | `div.diagram-block > div.diagram-title` and `div.mermaid` |
 
-In diagrams, escape HTML: `--&gt;` for arrows and `&lt;br/&gt;` for a line break. Mark the one or two most important boxes with `class CASE key`. Do not set colours. They come from the theme.
+In diagrams, escape HTML: `--&gt;` for arrows and `&lt;br/&gt;` for a line break. Mark the one or two most important boxes with `class CASE key`. Do not set colours. They come from the theme. Do not use `subgraph`: its boxes add a second background and lines run through their titles. Show a group in the labels of the boxes or arrows.
 
 **What each page has to cover**
 

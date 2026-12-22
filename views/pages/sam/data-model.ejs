@@ -3,19 +3,13 @@
 <p>Software asset management asks “what are we running?” and “what did we buy?”. The answers arrive from different places, in different shapes. They meet at the <strong>software model</strong>.</p>
 <div class="diagram-block"><div class="diagram-title">Where the two sides meet</div><div class="mermaid">
 graph LR
-    subgraph Running["What we run"]
-        I["cmdb_sam_sw_install"] --&gt; D["cmdb_sam_sw_discovery_model"]
-        S["samp_sw_subscription"]
-    end
-    subgraph Owned["What we bought"]
-        E["alm_license"]
-        A["alm_entitlement_user&lt;br/&gt;alm_entitlement_asset"] --&gt; E
-    end
-    D --&gt; M["cmdb_software_product_model"]
-    S --&gt; M
-    E --&gt; M
-    M --&gt; R["Reconciliation"]
-    class M key
+  I["cmdb_sam_sw_install"] --&gt; D["cmdb_sam_sw_discovery_model"]
+  D --&gt;|"what we run"| M["cmdb_software_product_model"]
+  S["samp_sw_subscription"] --&gt;|"what we run"| M
+  A["alm_entitlement_user&lt;br/&gt;alm_entitlement_asset"] --&gt; E["alm_license"]
+  E --&gt;|"what we bought"| M
+  M --&gt; R["Reconciliation"]
+  class M key
 </div></div>
 </section>
 

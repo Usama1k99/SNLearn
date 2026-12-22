@@ -38,31 +38,15 @@
 <h2>How the pieces fit</h2>
 <div class="diagram-block"><div class="diagram-title">From a person to a record</div><div class="mermaid">
 graph LR
-  subgraph People arrive through
-    EC["Employee Center"]
-    VA["Virtual Agent"]
-    PH["Phone, chat, walk-up"]
-    MON["Monitoring tools"]
-  end
-  subgraph Rules decide
-    F["Flows and catalog"]
-    A["Assignment and&lt;br/&gt;priority lookup"]
-    S["SLA engine"]
-  end
-  subgraph Records hold
-    T["task and its children"]
-    C["CMDB"]
-    K["Knowledge"]
-  end
-  EC --&gt; F
-  VA --&gt; F
-  PH --&gt; T
-  MON --&gt; T
-  F --&gt; T
-  T --&gt; A
-  T --&gt; S
-  T --- C
-  T --- K
+  EC["Employee Center"] --&gt; F["Flows and catalog"]
+  VA["Virtual Agent"] --&gt; F
+  F --&gt; T["task and its children"]
+  PH["Phone, chat, walk-up"] --&gt; T
+  MON["Monitoring tools"] --&gt; T
+  T --&gt;|"rules decide"| A["Assignment and&lt;br/&gt;priority lookup"]
+  T --&gt;|"rules decide"| S["SLA engine"]
+  T ---|"linked to"| C["CMDB"]
+  T ---|"linked to"| K["Knowledge"]
   class T key
 </div></div>
 <div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Layer</th><th>What you configure there</th></tr></thead><tbody><tr><td>Where people arrive</td><td>Portal pages, topics, chat topics, record producers</td></tr>

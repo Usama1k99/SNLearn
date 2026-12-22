@@ -71,13 +71,9 @@ graph LR
 <h2>Two loops</h2>
 <div class="diagram-block"><div class="diagram-title">Attacks and weaknesses</div><div class="mermaid">
 graph TD
-  subgraph When something is happening
-    A["Alert"] --&gt; B["Security incident"] --&gt; C["Analyse"] --&gt; D["Contain"] --&gt; E["Eradicate"] --&gt; F["Recover"] --&gt; G["Review"]
-  end
-  subgraph Before something happens
-    H["Scan"] --&gt; I["Vulnerable items"] --&gt; J["Remediation task"] --&gt; K["Change and patch"] --&gt; L["Scan again"]
-    L --&gt; H
-  end
+  A["Something is happening:&lt;br/&gt;an alert"] --&gt; B["Security incident"] --&gt; C["Analyse"] --&gt; D["Contain, eradicate,&lt;br/&gt;recover"] --&gt; G["Review"]
+  H["Before anything happens:&lt;br/&gt;a scan"] --&gt; I["Vulnerable items"] --&gt; J["Remediation task"] --&gt; K["Change and patch"] --&gt; L["Scan again"]
+  L --&gt;|"still there"| I
   G --&gt;|"what let them in?"| I
   I --&gt;|"being exploited here?"| B
   class G,L key
