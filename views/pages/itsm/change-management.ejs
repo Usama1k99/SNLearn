@@ -1,566 +1,165 @@
-<%- include('../../partials/head', { title: 'Change & Release Management — ITSM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'itsm' }) %>
+<!-- Section 1: Governance Mission -->
+<section class="content-section" id="change-mission">
+<h2>What change management is for</h2>
+<p>A large share of outages begin with a change that was untested, unannounced, or happening at the same time as another one. The aim is not to have fewer changes. It is to have more of them succeed.</p>
+<p>A change record answers five questions before anyone touches anything:</p>
+<ol><li>What exactly will be different, and on which configuration item?</li><li>What could go wrong, and how likely is it?</li><li>When will it happen, and what else is happening then?</li><li>Who has agreed?</li><li>How do we put it back?</li></ol>
+<p>The record does not do the work. Engineers do, in tasks (<code>change_task</code>) or in a deployment pipeline. If a change has no way back, that belongs in the risk and not in a footnote.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'itsm', moduleLabel: 'ITSM', activePage: typeof activePage !== 'undefined' ? activePage : 'change-management' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#change-mission" class="toc-link">Governance Mission & Value</a>
-                    <a href="#change-models" class="toc-link">3 Core Change Types & Models</a>
-                    <a href="#table-schema" class="toc-link">Schema & Data Structure</a>
-                    <a href="#state-lifecycle" class="toc-link">Normal & Emergency State Model</a>
-                    <a href="#risk-and-conflict" class="toc-link">Risk Assessment & Conflict Engine</a>
-                    <a href="#cab-workbench" class="toc-link">CAB Workbench & Approvals</a>
-                    <a href="#example-records" class="toc-link">Real-World Change Records</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: 3 Core Change Types -->
+<section class="content-section" id="change-models">
+<h2>Types and models</h2>
+<p>Three <strong>types</strong> have existed for as long as the product has. <strong>Models</strong> (<code>chg_model</code>) came later and carry the actual rules: which states exist, what lets a change move on, and which fields are needed. New instances use models for everything, including the three classic types.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Type</th><th>When</th><th>Path</th><th>Approval</th></tr></thead><tbody><tr><td>Standard</td><td>Done often, always the same way, low risk</td><td>New, Scheduled, Implement, Review, Closed</td><td>Given once, to the template</td></tr>
+<tr><td>Normal</td><td>Everything else</td><td>New, Assess, Authorize, Scheduled, Implement, Review, Closed</td><td>Assignment group, then CAB if the policy asks for it</td></tr>
+<tr><td>Emergency</td><td>Something is broken, or about to be</td><td>New, Authorize, Scheduled, Implement, Review, Closed</td><td>Emergency approvers, quickly</td></tr>
+<tr><td>Unauthorized</td><td>Service Mapping saw a change nobody recorded</td><td>Starts at <strong>Review</strong>, because it has already happened</td><td>After the fact, with a mandatory review task</td></tr></tbody></table></div>
+<p>There are also shipped models for cloud infrastructure, DevOps pipelines and registering a change after the event.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">When to build a model</div><p>Build one when a kind of change has a genuinely different path, such as a pipeline that needs no one to press Schedule. If only the approvers differ, use an approval policy.</p></div>
+<h3>Standard changes earn their status</h3>
+<p>A template (<code>std_change_record_producer</code>) is proposed, reviewed and approved by the change manager, and only then appears in the catalog. A version is a row in <code>std_change_producer_version</code>. Watch how often each one goes wrong. The property that limits unsuccessful standard changes exists for a reason: a template that fails twice is not standard any more.</p>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/itsm">ITSM</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Change & Release Management</span>
-                </div>
-                <h1 class="content-title">Change & <span class="gradient-text">Release Management</span></h1>
-                <p class="content-subtitle">
-                    Master modern IT change enablement in ServiceNow — Normal, Standard, and Emergency change models, 
-                    automated risk calculation, CI conflict detection, CAB Workbench governance, and change task execution.
-                </p>
-            </div>
+<section class="content-section" id="model-anatomy">
+<h2>Inside a change model</h2>
+<p>Since Quebec, a change model decides how a change behaves. The type field still exists, but the model is what controls states.</p>
+<div class="diagram-block"><div class="diagram-title">How a model is put together</div><div class="mermaid">
+graph LR
+    M["chg_model"] --&gt; S["sttrm_state&lt;br/&gt;(New, Assess, Authorize…)"]
+    S --&gt; T["sttrm_state_transition&lt;br/&gt;(what can follow)"]
+    T --&gt; C["sttrm_transition_condition&lt;br/&gt;(what must be true)"]
+    S --&gt; P["State field policies&lt;br/&gt;(mandatory, read-only)"]
+    M --&gt; R["change_request.chg_model"]
+    class M key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Change model</th><th>States it passes through</th></tr></thead><tbody><tr><td>Normal</td><td>New, Assess, Authorize, Scheduled, Implement, Review, Closed</td></tr>
+<tr><td>Standard</td><td>New, Scheduled, Implement, Review, Closed</td></tr>
+<tr><td>Emergency</td><td>New, Authorize, Scheduled, Implement, Review, Closed</td></tr></tbody></table></div>
+<p>A change can be cancelled in any state before Review. Once it is in Review the work is done, so there is nothing left to cancel.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">When to add a model</div><p>When a kind of change really has different steps, such as an automated deployment that goes straight to Implement. If only the approvals differ, use an approval policy.</p></div>
+</section>
 
-            <!-- Section 1: Governance Mission -->
-            <section class="content-section" id="change-mission">
-                <h2>Governance Mission & ITIL Alignment</h2>
-                <p>
-                    According to ITIL v4, the purpose of <strong>Change Enablement</strong> is to 
-                    <em>"maximize the number of successful service and product changes by ensuring that risks have been properly assessed, 
-                    authorizing changes to proceed, and managing the change schedule."</em>
-                </p>
-                <p>
-                    In an enterprise environment, over <strong>70% of unplanned outages</strong> are historically caused by unauthorized, 
-                    untested, or conflicting changes to infrastructure and code. ServiceNow Change Management strikes the balance between 
-                    <strong>speed of innovation (DevOps/CI-CD)</strong> and <strong>operational stability</strong>.
-                </p>
+<section class="content-section" id="approval-policies">
+<h2>Approval policies</h2>
+<p>Approval policies replaced workflow-based approvals. A policy (<code>chg_policy_approval</code>) is a decision table. It looks at inputs such as risk, model, assignment group and CI, and answers with approval definitions (<code>chg_approval_def</code>): who, and how many of them.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>If risk is</th><th>And the CI is</th><th>Ask</th></tr></thead><tbody><tr><td>Low</td><td>Not critical</td><td>Nobody beyond peer review</td></tr>
+<tr><td>Moderate</td><td>Any</td><td>The CI’s change approval group, any one person</td></tr>
+<tr><td>High</td><td>Any</td><td>The approval group, then CAB</td></tr>
+<tr><td>Any</td><td>Critical service</td><td>Also the service owner</td></tr></tbody></table></div>
+<p>Each request becomes a row in <code>sysapproval_approver</code>. If somebody rejects, the change goes back to New, and the reason is in the comments.</p>
+</section>
 
-                <div class="info-card info-card--important">
-                    <div class="info-card-title">Key Architectural Principle</div>
-                    <p>
-                        Change Management does not perform the technical work directly; it orchestrates the <strong>risk governance</strong>, 
-                        <strong>schedules maintenance windows</strong>, <strong>secures multi-stakeholder approvals</strong>, and decomposes 
-                        execution into concrete <strong>Change Tasks (<code>change_task</code>)</strong>.
-                    </p>
-                </div>
-            </section>
+<!-- Section 3: Schema & Data Structure -->
+<section class="content-section" id="table-schema">
+<h2>Tables</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Table</th><th>Extends</th><th>What it holds</th></tr></thead><tbody><tr><td><code>change_request</code></td><td><code>task</code></td><td>The change</td></tr>
+<tr><td><code>change_task</code></td><td><code>task</code></td><td>Pieces of work: planning, implementation, testing, review</td></tr>
+<tr><td><code>chg_model</code></td><td></td><td>The rules of each model</td></tr>
+<tr><td><code><code>sttrm_state</code>, <code>sttrm_state_transition</code></code></td><td></td><td>States of a model, and the moves allowed between them. Shared with problem models</td></tr>
+<tr><td><code>std_change_record_producer</code></td><td><code>sc_cat_item_producer</code></td><td>A standard change template in the catalog</td></tr>
+<tr><td><code>std_change_producer_version</code></td><td></td><td>Each version of a template</td></tr>
+<tr><td><code>task_ci</code></td><td></td><td>Affected CIs: what you will touch</td></tr>
+<tr><td><code>task_service_offering</code>, <code>task_cmdb_ci_service</code></td><td></td><td>Impacted services: who will notice</td></tr>
+<tr><td><code>conflict</code></td><td></td><td>One row for each clash found</td></tr>
+<tr><td><code>cmn_schedule_blackout</code></td><td><code>cmn_schedule_condition</code></td><td>When changes must not happen</td></tr>
+<tr><td><code>cmn_schedule_maintenance</code></td><td><code>cmn_schedule_condition</code></td><td>When they should</td></tr>
+<tr><td><code>cab_definition</code>, <code>cab_meeting</code>, <code>cab_agenda_item</code></td><td></td><td>CAB meetings and what is discussed</td></tr>
+<tr><td><code>sysapproval_approver</code></td><td></td><td>One row for each person asked to approve</td></tr></tbody></table></div>
+<p><strong>Affected</strong> and <strong>impacted</strong> are different lists. You fill in the first. <strong>Refresh Impacted Services</strong> works out the second from CMDB relationships, so it is only as good as they are.</p>
+</section>
 
-            <!-- Section 2: 3 Core Change Types -->
-            <section class="content-section" id="change-models">
-                <h2>The 3 Core Change Types & Modern Change Models</h2>
-                <p>
-                    ServiceNow classifies all modifications into three primary operational categories, each following distinct 
-                    state transitions, approval gates, and lead times:
-                </p>
+<!-- Section 4: State Model -->
+<section class="content-section" id="state-lifecycle">
+<h2>States</h2>
+<div class="diagram-block"><div class="diagram-title">A normal change</div><div class="mermaid">
+graph LR
+  N["New&lt;br/&gt;-5"] --&gt; A["Assess&lt;br/&gt;-4"] --&gt; U["Authorize&lt;br/&gt;-3"] --&gt; S["Scheduled&lt;br/&gt;-2"] --&gt; I["Implement&lt;br/&gt;-1"] --&gt; R["Review&lt;br/&gt;0"] --&gt; C["Closed&lt;br/&gt;3"]
+  A -.-&gt;|rejected| N
+  U -.-&gt;|rejected| N
+  N -.-&gt; X["Canceled&lt;br/&gt;4"]
+  A -.-&gt; X
+  U -.-&gt; X
+  S -.-&gt; X
+  class U key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>Value</th><th>What has to be true to leave it</th></tr></thead><tbody><tr><td>New</td><td>-5</td><td>Description, CI, plans and dates are filled in. <strong>Request Approval</strong> moves it on</td></tr>
+<tr><td>Assess</td><td>-4</td><td>The assignment group has approved the technical content</td></tr>
+<tr><td>Authorize</td><td>-3</td><td>CAB or the change manager has approved</td></tr>
+<tr><td>Scheduled</td><td>-2</td><td>The planned start has come. Date and time are now fixed</td></tr>
+<tr><td>Implement</td><td>-1</td><td>The implementation and testing tasks are closed</td></tr>
+<tr><td>Review</td><td>0</td><td>Somebody has compared what happened with what was planned</td></tr>
+<tr><td>Closed</td><td>3</td><td>Close code and notes are in. Read-only</td></tr>
+<tr><td>Canceled</td><td>4</td><td>Stopped before it began</td></tr></tbody></table></div>
+<p>The values are negative so that “still open” can be tested with <code>state &lt; 3</code>. Write scripts with the names your release gives you, not with the numbers.</p>
+<h3>Emergency changes</h3>
+<p>An emergency change skips Assess. It does not skip approval, and it is not a way around a late normal change. In a true crisis people restore service first and record the change straight afterwards. That is allowed if it is written down the same day.</p>
+<p>A healthy share of emergencies is small. If one in five changes is an emergency, the normal process is too slow, and that is what needs fixing.</p>
+<h3>Closing codes</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Code</th><th>Use it when</th></tr></thead><tbody><tr><td>Successful</td><td>It worked as planned, inside the window, with no incident</td></tr>
+<tr><td>Successful with issues</td><td>It worked in the end, but something was not planned</td></tr>
+<tr><td>Unsuccessful</td><td>It was rolled back, or did not achieve its aim</td></tr></tbody></table></div>
+<p>“Successful with issues” is the most useful of the three. If nobody ever uses it, people are afraid of it.</p>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Standard Change</h4>
-                        </div>
-                        <p>
-                            <strong>Pre-authorized, low-risk, recurring, and procedural.</strong> Templated via the Standard Change Catalog 
-                            (<code>std_change_producer_version</code>). Bypasses CAB review entirely and moves directly to the Scheduled state upon creation.
-                        </p>
-                    </div>
+<!-- Section 5: Risk Assessment & Conflict Engine -->
+<section class="content-section" id="risk-and-conflict">
+<h2>Risk</h2>
+<p>Risk decides who has to approve, so it should be hard to choose your own. There are several ways to work it out, and the highest answer wins.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Way</th><th>How it works</th><th>Good for</th></tr></thead><tbody><tr><td>Risk conditions</td><td>Rules you write, such as “CI is business critical, so High”</td><td>Facts already in the CMDB</td></tr>
+<tr><td>Risk assessment</td><td>Questions the requester answers, each with a weight</td><td>Things only people know: tested? done before?</td></tr>
+<tr><td>Change success score</td><td>A score for the team, from its earlier changes</td><td>Rewarding teams with a good record</td></tr>
+<tr><td>Risk intelligence</td><td>Machine learning on similar changes</td><td>Large volumes and clean history</td></tr></tbody></table></div>
+<p>Keep the questionnaire to about six questions, and make each one answerable with a fact. “Have you done this before on this system?” works. “How risky is this?” does not.</p>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Normal Change</h4>
-                        </div>
-                        <p>
-                            <strong>Non-emergency changes requiring full governance.</strong> Follows the complete lifecycle: Technical Assessment, 
-                            Risk Scoring, Conflict Detection, Peer Review, CAB Approval, Implementation during Maintenance Window, and PIR.
-                        </p>
-                    </div>
+<section class="content-section" id="conflict-types">
+<h2>What conflict detection checks</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Conflict</th><th>Meaning</th><th>Table behind it</th></tr></thead><tbody><tr><td>Blackout</td><td>The window overlaps a period when nothing should change</td><td><code>cmn_schedule_blackout</code></td></tr>
+<tr><td>Not in maintenance window</td><td>The CI has windows, and this is outside them</td><td><code>cmn_schedule_maintenance</code></td></tr>
+<tr><td>CI already scheduled</td><td>Another change touches the same CI at the same time</td><td><code>change_request</code>, <code>task_ci</code></td></tr>
+<tr><td>Parent or child already scheduled</td><td>A related CI is being changed</td><td><code>cmdb_rel_ci</code></td></tr></tbody></table></div>
+<p>Results are stored in <code>conflict</code>, one row each. <strong>Basic</strong> mode compares the primary CI only. <strong>Advanced</strong> mode also looks at every affected CI and its services, which is more useful and slower.</p>
+<div class="info-card info-card--warning"><div class="info-card-title">It is only as good as the CIs listed</div><p>List every affected CI in <code>task_ci</code>. A change with one CI and forty servers in the description will pass with no conflicts.</p></div>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Emergency Change</h4>
-                        </div>
-                        <p>
-                            <strong>Urgent fixes for critical outages (P1/P2) or zero-day security vulnerabilities.</strong> 
-                            Bypasses standard lead times. Fast-tracked through the Emergency CAB (ECAB) with verbal/expedited approval and retrospective documentation.
-                        </p>
-                    </div>
-                </div>
+<!-- Section 6: CAB Workbench -->
+<section class="content-section" id="cab-workbench">
+<h2>The change advisory board</h2>
+<p>A CAB is a meeting where people who understand the wider picture look at changes that carry real risk. The workbench runs it.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Step</th><th>What happens</th></tr></thead><tbody><tr><td>Define</td><td><code>cab_definition</code> holds the schedule, the members, and a condition that selects which changes belong</td></tr>
+<tr><td>Build the agenda</td><td>Each <code>cab_meeting</code> fills itself with matching changes as <code>cab_agenda_item</code> rows</td></tr>
+<tr><td>Prepare</td><td>Members read the changes beforehand. Changes nobody questions can be <strong>pre-approved</strong></td></tr>
+<tr><td>Meet</td><td>One item at a time, with a timer. The person who raised the change is told when their turn is near</td></tr>
+<tr><td>Decide</td><td>Approve or reject in the workbench. That updates their <code>sysapproval_approver</code> row</td></tr>
+<tr><td>Afterwards</td><td>Notes are shared, and unfinished items move to the next meeting</td></tr></tbody></table></div>
+<p>A good CAB talks about three changes for ten minutes each, and not thirty changes for one minute each. Use approval policies to send only the ones that deserve a conversation.</p>
+</section>
 
-                <div class="info-card info-card--tip">
-                    <div class="info-card-title">NextGen Change Models (chg_model)</div>
-                    <p>
-                        Starting in the Quebec/Rome releases, ServiceNow introduced <strong>Change Models (<code>chg_model</code>)</strong>, 
-                        allowing administrators to define custom state transition flows, conditions, and UI experiences per model 
-                        (e.g., Automated Cloud Pipeline Model, Database Patching Model, Site Reliability Engineering Model) 
-                        without modifying global business rules.
-                    </p>
-                </div>
-            </section>
+<!-- Section 7: Real-World Example Records -->
+<section class="content-section" id="example-records">
+<h2>Three changes, side by side</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Standard</th><th>Normal</th><th>Emergency</th></tr></thead><tbody><tr><td>What</td><td>Monthly server patching</td><td>Move the ERP database to new hardware</td><td>Close a flaw that is being exploited</td></tr>
+<tr><td>CI</td><td><code>web-farm-east</code></td><td><code>erp-db-cluster-01</code></td><td><code>edge-router-01</code></td></tr>
+<tr><td>Risk</td><td>Low</td><td>High, from the assessment</td><td>High</td></tr>
+<tr><td>Starts at</td><td>Scheduled</td><td>Assess</td><td>Authorize</td></tr>
+<tr><td>Approved by</td><td>Nobody. The template was</td><td>Database team lead, then CAB</td><td>Two emergency approvers, by phone</td></tr>
+<tr><td>CAB</td><td>No</td><td>Yes, Thursday’s meeting</td><td>No. Reported at the next one</td></tr>
+<tr><td>Tasks</td><td>Patch, check</td><td>Back up, migrate, test, review</td><td>Patch, check, review</td></tr>
+<tr><td>Way back</td><td>Restore the snapshot</td><td>Fail back to the old cluster, which stays up for a week</td><td>Remove the rule and take the router out of service</td></tr>
+<tr><td>Closed as</td><td>Successful</td><td>Successful with issues: ran 40 minutes long</td><td>Successful</td></tr></tbody></table></div>
+<p>Look at the way back in the middle column. Keeping the old cluster for a week costs money, and it is why the CAB said yes.</p>
+</section>
 
-            <!-- Section 3: Schema & Data Structure -->
-            <section class="content-section" id="table-schema">
-                <h2>Schema Architecture & Table Registry</h2>
-                <p>
-                    The Change Management database hierarchy centers on <code>change_request</code>, extending <code>task</code> 
-                    and orchestrating child execution tasks, schedule definitions, and approvals:
-                </p>
+<!-- Page Navigation Footer -->
 
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Table Name</th>
-                            <th>Parent Extension</th>
-                            <th>Operational Scope</th>
-                            <th>Key Columns & Data Types</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>change_request</code></td>
-                            <td><code>task</code></td>
-                            <td>Master Request for Change (RFC) envelope.</td>
-                            <td>
-                                <code>type</code> (Choice), <code>chg_model</code> (Ref), <code>risk</code> (Integer), <code>scope</code> (Choice), 
-                                <code>start_date</code> (DateTime), <code>end_date</code> (DateTime), <code>cab_required</code> (Boolean), 
-                                <code>cab_date</code> (Date), <code>review_status</code> (Choice), <code>conflict_status</code> (Choice)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>change_task</code></td>
-                            <td><code>task</code></td>
-                            <td>Discrete technical implementation steps.</td>
-                            <td>
-                                <code>change_request</code> (Ref), <code>change_task_type</code> (Choice: Planning, Implementation, Testing, Review), 
-                                <code>state</code> (Choice), <code>planned_start_date</code> (DateTime)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>std_change_producer_version</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Approved Standard Change template catalog.</td>
-                            <td>
-                                <code>std_change_proposal</code> (Ref), <code>version</code> (Integer), <code>active</code> (Boolean)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>cmn_schedule_blackout</code></td>
-                            <td><code>cmn_schedule</code></td>
-                            <td>Blackout calendar windows where changes are strictly forbidden.</td>
-                            <td>
-                                <code>name</code>, <code>type</code>, <code>applies_to</code> (Ref to CMDB CI or Class)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>cmn_schedule_maintenance</code></td>
-                            <td><code>cmn_schedule</code></td>
-                            <td>Authorized operational windows for production changes.</td>
-                            <td>
-                                <code>name</code>, <code>type</code>, <code>applies_to</code>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>sysapproval_approver</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Individual sign-offs generated for CAB and Technical leads.</td>
-                            <td>
-                                <code>sysapproval</code> (Ref to <code>task</code>), <code>approver</code> (Ref to <code>sys_user</code>), <code>state</code> (Choice)
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
+<section class="content-section" id="release">
+<h2>Release management</h2>
+<p>A release (<code>rm_release</code>) groups changes that should go out together. It has phases (<code>rm_release_phase</code>), each with tasks (<code>rm_task</code>). The changes are attached as release items (<code>rm_m2m_release_task</code>). Use one when several teams must line up behind one date. For continuous delivery it is usually too heavy, and DevOps Change, which creates and approves changes from your pipeline, fits better.</p>
+</section>
 
-            <!-- Section 4: State Model -->
-            <section class="content-section" id="state-lifecycle">
-                <h2>Normal & Emergency State Model Lifecycle</h2>
-                <p>
-                    Normal and Emergency changes transition through sequential state gates. Moving to the next state requires 
-                    fulfilling strict validation conditions:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Normal Change Request State Transition Lifecycle</div>
-                    <div class="mermaid">
-                    graph TD
-                        NEW["New (-5)<br>Change logged & technical scope defined"] --> ASSESS["Assess (-4)<br>Peer review, technical viability & risk scoring"]
-                        ASSESS --> AUTH["Authorize (-3)<br>CAB review & multi-level stakeholder sign-offs"]
-                        
-                        AUTH -->|CAB Approved| SCHED["Scheduled (-2)<br>Assigned to maintenance window without CI conflicts"]
-                        AUTH -->|CAB Rejected| NEW
-                        
-                        SCHED --> IMPL["Implement (-1)<br>Change Tasks (CTASKs) executed in production"]
-                        IMPL --> REV["Review (0)<br>Post-Implementation Review (PIR) validation"]
-                        
-                        REV --> CLOSED["Closed (3)<br>Successfully deployed & validated"]
-                        
-                        NEW -->|Canceled by Requester| CANC["Canceled (4)"]
-                        ASSESS -->|Canceled| CANC
-                        AUTH -->|Canceled| CANC
-                    </div>
-                </div>
-
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-normal-states">Normal Change States</button>
-                        <button class="tab-btn" data-tab="tab-emergency-states">Emergency Change States</button>
-                        <button class="tab-btn" data-tab="tab-closure-codes">Closure Codes</button>
-                    </div>
-
-                    <div class="tab-panel active" id="tab-normal-states">
-                        <h3>Normal Change Request States (Integers)</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>State Label</th>
-                                    <th>Integer Value</th>
-                                    <th>Mandatory Criteria & State Gate Rules</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>New</strong></td>
-                                    <td><code>-5</code></td>
-                                    <td>Initial drafting. Description, justification, risk questions, and planned CI must be populated.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Assess</strong></td>
-                                    <td><code>-4</code></td>
-                                    <td>Technical peer review. Assignment group manager verifies rollback plan and implementation plan.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Authorize</strong></td>
-                                    <td><code>-3</code></td>
-                                    <td>Formal CAB evaluation. Approval records (<code>sysapproval_approver</code>) generated for CAB members.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Scheduled</strong></td>
-                                    <td><code>-2</code></td>
-                                    <td>Approved. Awaiting arrival of planned start date (`start_date`) within maintenance window.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Implement</strong></td>
-                                    <td><code>-1</code></td>
-                                    <td>Active deployment in progress. Resolver engineers execute child <code>change_task</code> records.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Review</strong></td>
-                                    <td><code>0</code></td>
-                                    <td>Deployment complete. PIR conducted to evaluate success, downtime variance, and incidents generated.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Closed</strong></td>
-                                    <td><code>3</code></td>
-                                    <td>Final read-only state.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Canceled</strong></td>
-                                    <td><code>4</code></td>
-                                    <td>Change aborted before deployment.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="tab-panel" id="tab-emergency-states">
-                        <h3>Emergency Change Workflow</h3>
-                        <p>
-                            Emergency changes bypass the standard <em>Assess</em> gate and move straight to <strong>Authorize</strong> 
-                            where expedited approval from the <strong>Emergency CAB (ECAB)</strong> is secured:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Fast-Track Authorization:</strong> Single ECAB approval triggers the move to <em>Scheduled</em> or immediately to <em>Implement</em>.</li>
-                            <li><strong>Retroactive Change Logging:</strong> In extreme P1 outages, engineers may restore the service first and log the Emergency Change within 24 hours for audit compliance.</li>
-                            <li><strong>Mandatory PIR:</strong> All Emergency changes require mandatory Post-Implementation Review to analyze why the emergency arose.</li>
-                        </ul>
-                    </div>
-
-                    <div class="tab-panel" id="tab-closure-codes">
-                        <h3>Closure Codes (<code>close_code</code>)</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Closure Code</th>
-                                    <th>Operational Meaning</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>Successful</code></td>
-                                    <td>Deployed without issues or service disruptions.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Successful with Issues</code></td>
-                                    <td>Deployed successfully, but minor unexpected defects or incidents were logged.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Unsuccessful</code></td>
-                                    <td>Deployment failed; rollback plan executed to restore previous baseline.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 5: Risk Assessment & Conflict Engine -->
-            <section class="content-section" id="risk-and-conflict">
-                <h2>Automated Risk Calculation & Conflict Detection Engine</h2>
-                <p>
-                    Before any change reaches the CAB, ServiceNow executes two automated analytical engines to protect 
-                    infrastructure availability:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Risk Calculation Engine</h4>
-                        </div>
-                        <p>
-                            Calculates the <strong>Risk (<code>risk</code>)</strong> value (Very High, High, Moderate, Low) dynamically using:
-                            <br>1. <strong>Risk Conditions:</strong> Evaluates criteria such as Class of CI (Production vs Test), Number of Impacted Users, and Complexity.
-                            <br>2. <strong>Risk Assessment Survey:</strong> Structured questionnaires scored via the Assessment engine (<code>asmt_assessment_instance</code>).
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Conflict Detection Engine</h4>
-                        </div>
-                        <p>
-                            Analyzes planned <code>start_date</code> and <code>end_date</code> against:
-                            <br>1. <strong>Blackout Schedules:</strong> Identifies changes scheduled during frozen fiscal/holiday periods.
-                            <br>2. <strong>Maintenance Windows:</strong> Flags changes scheduled outside approved operational windows.
-                            <br>3. <strong>CI Dependency Collisions:</strong> Warns when two concurrent changes touch the same CI or parent/child CIs in the CMDB.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 6: CAB Workbench -->
-            <section class="content-section" id="cab-workbench">
-                <h2>CAB Workbench (<code>cab_workbench</code>) & Approval Governance</h2>
-                <p>
-                    The <strong>Change Advisory Board (CAB) Workbench</strong> provides a dedicated cockpit for CAB managers 
-                    to plan, chair, and execute formal change review meetings:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Automated Agenda Generation</h4>
-                        </div>
-                        <p>
-                            Automatically aggregates all Normal changes in the <em>Authorize</em> state where <code>cab_required = true</code> 
-                            and <code>cab_date</code> matches the meeting schedule, assigning per-ticket presentation time slots.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Visual Calendar & Conflict Radar</h4>
-                        </div>
-                        <p>
-                            Visualizes all planned outages on an interactive timeline alongside CI service health maps, allowing 
-                            stakeholders to verify that changes do not conflict with business-critical operations.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Live In-Meeting Approval Voting</h4>
-                        </div>
-                        <p>
-                            CAB managers can record approvals, rejections, or requests for additional data directly in the workbench UI, 
-                            instantly updating <code>sysapproval_approver</code> records and transitioning tickets to <em>Scheduled</em>.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 7: Real-World Example Records -->
-            <section class="content-section" id="example-records">
-                <h2>Real-World Change Request Records (Standard, Normal & Emergency)</h2>
-                <p>
-                    The following example records demonstrate how technical attributes, risk scores, and approval models differ 
-                    across the three primary change categories:
-                </p>
-
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-record-normal">Normal Change Record</button>
-                        <button class="tab-btn" data-tab="tab-record-standard">Standard Change Record</button>
-                        <button class="tab-btn" data-tab="tab-record-emergency">Emergency Change Record</button>
-                    </div>
-
-                    <div class="tab-panel active" id="tab-record-normal">
-                        <h3>Example: Production Oracle Database Cluster Migration</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Field Name</th>
-                                    <th>Field Value</th>
-                                    <th>Technical Rationale</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>number</code></td>
-                                    <td><code>CHG0030194</code></td>
-                                    <td>System-generated task identifier.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>type</code></td>
-                                    <td><code>Normal</code></td>
-                                    <td>High-impact production change requiring full CAB authorization.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>cmdb_ci</code></td>
-                                    <td><code>db_prod_cluster_01</code></td>
-                                    <td>Primary Oracle database hosting global ERP.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>risk</code></td>
-                                    <td><code>2 - High</code></td>
-                                    <td>Calculated via Risk Assessment due to tier-1 business service impact.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>start_date</code> / <code>end_date</code></td>
-                                    <td><code>2026-09-12 02:00:00</code> to <code>05:00:00</code></td>
-                                    <td>Scheduled during the approved Sunday morning Maintenance Window.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>cab_required</code></td>
-                                    <td><code>true</code></td>
-                                    <td>Mandates presentation and approval at the weekly CAB meeting.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>change_task</code> records</td>
-                                    <td>3 Child Tasks</td>
-                                    <td>1. Pre-change DB Backup, 2. Schema Migration Script, 3. Health Smoke Test.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="tab-panel" id="tab-record-standard">
-                        <h3>Example: Monthly Operating System Security Patching</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Field Name</th>
-                                    <th>Field Value</th>
-                                    <th>Technical Rationale</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>number</code></td>
-                                    <td><code>CHG0030250</code></td>
-                                    <td>System-generated task identifier.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>type</code></td>
-                                    <td><code>Standard</code></td>
-                                    <td>Created from Standard Change Template (<code>STDCHG_WIN_PATCH_01</code>).</td>
-                                </tr>
-                                <tr>
-                                    <td><code>cmdb_ci</code></td>
-                                    <td><code>app_srv_farm_east</code></td>
-                                    <td>Pool of redundant web servers behind load balancer.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>risk</code></td>
-                                    <td><code>4 - Low</code></td>
-                                    <td>Pre-approved procedural change with zero customer downtime.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>state</code></td>
-                                    <td><code>Scheduled (-2)</code></td>
-                                    <td>Bypasses <em>Assess</em> and <em>Authorize</em> gates immediately upon submission.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>cab_required</code></td>
-                                    <td><code>false</code></td>
-                                    <td>No CAB review required; authorized by historical template approval.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="tab-panel" id="tab-record-emergency">
-                        <h3>Example: Critical Zero-Day SSL Vulnerability Patch</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Field Name</th>
-                                    <th>Field Value</th>
-                                    <th>Technical Rationale</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>number</code></td>
-                                    <td><code>CHG0030401</code></td>
-                                    <td>System-generated task identifier.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>type</code></td>
-                                    <td><code>Emergency</code></td>
-                                    <td>Urgent hotfix required to mitigate CVE-2026-9812 on edge routers.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>cmdb_ci</code></td>
-                                    <td><code>edge_router_global_01</code></td>
-                                    <td>Edge perimeter routing cluster.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>risk</code></td>
-                                    <td><code>1 - Very High</code></td>
-                                    <td>Emergency execution on live production edge infrastructure.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>state</code></td>
-                                    <td><code>Authorize (-3)</code> $\rightarrow$ <code>Implement (-1)</code></td>
-                                    <td>Expedited authorization granted by Emergency CAB (ECAB) via mobile notification.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>review_status</code></td>
-                                    <td><code>PIR Required</code></td>
-                                    <td>Mandates formal Post-Implementation Review after deployment stabilization.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/itsm/problem-management" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Problem Management & KEDB</span>
-                </a>
-                <a href="/itsm/service-catalog" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Service Catalog & Request Fulfillment</span>
-                </a>
-            </nav>
-
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="change-review">
+<h2>Reviewing a change honestly</h2>
+<ol><li>Did it do what it was meant to do?</li><li>Did it stay inside the window? Compare <code>work_start</code> and <code>work_end</code> with the plan.</li><li>Did it cause an incident? Look for incidents where <code>caused_by</code> is this change.</li><li>If it was backed out, did the plan work as written?</li><li>Should it become a standard change?</li></ol>
+<p>Set the close code to <strong>Successful with issues</strong> when it earns it. A record that is always “Successful” teaches you nothing.</p>
+</section>

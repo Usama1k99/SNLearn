@@ -1,364 +1,187 @@
-<%- include('../../partials/head', { title: 'Business Rules & Script Includes — Basics | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'basics' }) %>
+<!-- Section 1: Server Concept -->
+<section class="content-section" id="server-concept">
+<h2>What runs on the server</h2>
+<p>Server scripts see the whole database, and run for every change, whether it came from a form, an import, an integration or a flow.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Kind</th><th>Table</th><th>Runs when</th></tr></thead><tbody><tr><td>Business rule</td><td><code>sys_script</code></td><td>A record is read, saved or deleted</td></tr>
+<tr><td>Script include</td><td><code>sys_script_include</code></td><td>Another script calls it</td></tr>
+<tr><td>Script action</td><td><code>sysevent_script_action</code></td><td>An event is raised</td></tr>
+<tr><td>Scheduled script</td><td><code>sysauto_script</code></td><td>The clock says so</td></tr>
+<tr><td>Scripted REST resource</td><td><code>sys_ws_operation</code></td><td>Another system calls</td></tr>
+<tr><td>UI action</td><td><code>sys_ui_action</code></td><td>Somebody presses the button</td></tr></tbody></table></div>
+<p><strong>Server scripts ignore access rules</strong> unless you ask for them. A plain <code>GlideRecord</code> will return the salary of the managing director to a script that anyone may start. Use <code>GlideRecordSecure</code>, or <code>query</code> with user permissions, whenever the result goes to a person.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'basics', moduleLabel: 'Basics', activePage: typeof activePage !== 'undefined' ? activePage : 'server-scripting' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#server-concept" class="toc-link">The Server-Side Philosophy</a>
-                    <a href="#business-rules" class="toc-link">Business Rules (4 Timings)</a>
-                    <a href="#br-antipattern" class="toc-link">The `current.update()` Trap</a>
-                    <a href="#script-includes" class="toc-link">Script Includes (Reusable Classes)</a>
-                    <a href="#glide-ajax" class="toc-link">GlideAjax (Client-Server Bridge)</a>
-                    <a href="#gliderecord-basics" class="toc-link">GlideRecord &amp; GlideAggregate</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: Business Rules -->
+<section class="content-section" id="business-rules">
+<h2>Business rules</h2>
+<p>A business rule runs on the server when a record is read or written. Choose <strong>when</strong>.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>When</th><th>The record is</th><th>Use it to</th></tr></thead><tbody><tr><td><code>before</code></td><td>In memory, about to be saved</td><td>Set or check values. <code>current.setAbortAction(true)</code> stops the save</td></tr>
+<tr><td><code>after</code></td><td>Saved</td><td>Update other records at once</td></tr>
+<tr><td><code>async</code></td><td>Saved, a moment ago</td><td>Do slow things: call another system, calculate a lot</td></tr>
+<tr><td><code>display</code></td><td>About to be shown</td><td>Send extra data to the form in <code>g_scratchpad</code></td></tr>
+<tr><td><code>before</code>, with Query ticked</td><td>Not read yet</td><td>Limit what people can find. Use access rules first</td></tr></tbody></table></div>
+<p>Then choose <strong>insert</strong>, <strong>update</strong>, <strong>delete</strong> or <strong>query</strong>, and give it a condition. A condition on the rule costs almost nothing. An <code>if</code> as the first line of the script means that the script starts every time.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Before insert or update, condition: Assignment group is empty</span></div><pre><code class="language-javascript">(function executeRule(current, previous /*null when async*/) {
+    var group = current.cmdb_ci.support_group;
+    if (!group.nil())
+        current.setValue('assignment_group', group.toString());
+})(current, previous);</code></pre></div>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/basics">Basics</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Business Rules &amp; Script Includes</span>
-                </div>
-                <h1 class="content-title">Server-Side Power: <span class="gradient-text">Business Rules &amp; Script Includes</span></h1>
-                <p class="content-subtitle">
-                    Master the backend logic engines of ServiceNow — database trigger timings (before, after, async, display), 
-                    modular Script Includes, the GlideAjax client-to-server bridge, and high-performance GlideRecord querying.
-                </p>
-            </div>
+<section class="content-section" id="execution-order">
+<h2>Order of execution on the server</h2>
+<p>When a record is saved, ServiceNow works through these steps. The order is documented and worth memorising.</p>
+<ol><li>Before business rules with an order <strong>below 1000</strong>.</li><li>Before engines, in no guaranteed order: approvals, assignment rules, data policies, data lookup (this sets priority), field normalization, and default workflows.</li><li>Before business rules with an order of <strong>1000 or more</strong>.</li><li>The database write.</li><li>After business rules with an order <strong>below 1000</strong>.</li><li>After engines: text indexing, update sync, deferred workflows, and the trigger engine that starts flows.</li><li>Email notifications.</li><li>After business rules with an order of <strong>1000 or more</strong>.</li><li>Async business rules, later, from the scheduler queue.</li></ol>
+<div class="info-card info-card--tip"><div class="info-card-title">Why your rule sees an empty priority</div><p>Priority is set by the data lookup engine in step 2. A before rule that needs it must have an order of 1000 or more.</p></div>
+</section>
 
-            <!-- Section 1: Server Concept -->
-            <section class="content-section" id="server-concept">
-                <h2>The Server-Side Philosophy (The Kitchen Master Chef)</h2>
-                <p>
-                    While client scripts control what users see on their screens, <strong>Server-Side Scripts</strong> 
-                    hold total authority over the database:
-                </p>
+<section class="content-section" id="current-previous">
+<h2>Working with current and previous</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Reacting to a change</span></div><pre><code class="language-javascript">// condition: current.state.changesTo(6)
+(function executeRule(current, previous) {
+    if (current.assignment_group.changes() &amp;&amp; !previous.assignment_group.nil()) {
+        current.work_notes = 'Moved from ' + previous.assignment_group.getDisplayValue();
+    }
+    if (current.operation() === 'insert') gs.eventQueue('x_acme.ticket.new', current, gs.getUserID());
+})(current, previous);</code></pre></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Call</th><th>Tells you</th></tr></thead><tbody><tr><td><code>current.field.changes()</code></td><td>The value is different from before</td></tr>
+<tr><td><code>current.field.changesTo(v)</code>, <code>changesFrom(v)</code></td><td>It moved to or from a value</td></tr>
+<tr><td><code>current.isNewRecord()</code></td><td>The record has not been saved yet</td></tr>
+<tr><td><code>current.operation()</code></td><td>insert, update or delete</td></tr>
+<tr><td><code>current.setAbortAction(true)</code></td><td>Stops the save. Add an error message so people know why</td></tr></tbody></table></div>
+<p><code>previous</code> is null in async rules, so save what you need before the record leaves the transaction.</p>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Direct Database Access</h4>
-                        </div>
-                        <p>
-                            Server scripts execute securely inside ServiceNow's cloud application nodes. 
-                            They have unrestricted access to read, insert, update, and delete database records across all tables.
-                        </p>
-                    </div>
+<!-- Section 3: The Fatal Anti-Pattern -->
+<section class="content-section" id="br-antipattern">
+<h2>Do not call current.update() in a business rule</h2>
+<p>In a <strong>before</strong> rule it is pointless: the record is about to be saved anyway, so just set the value. In an <strong>after</strong> rule it saves a second time, which runs every rule, audit and notification again. The platform stops a rule from calling itself forever, but you still pay for the extra work and you can get wrong results.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Before rule: set the value and stop</span></div><pre><code class="language-javascript">(function executeRule(current, previous /*null when async*/) {
+    current.short_description = '[VIP] ' + current.short_description;
+    // No update(). The save is already happening.
+})(current, previous);</code></pre></div>
+<p>If an after rule really must change the same record, move the logic to a before rule. If it cannot move, for example because it needs the new record’s related rows, use an async rule and re-read the record.</p>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>The Ultimate Security Gate</h4>
-                        </div>
-                        <p>
-                            A clever user might disable JavaScript in their browser to bypass a client script, 
-                            but they can <strong>never bypass a Server-Side Business Rule</strong>.
-                        </p>
-                    </div>
-                </div>
-            </section>
+<!-- Section 4: Script Includes -->
+<section class="content-section" id="script-includes">
+<h2>Script includes</h2>
+<p>If the same code is needed twice, put it in a script include and call it by name.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Script include: ChangeCalendar</span></div><pre><code class="language-javascript">var ChangeCalendar = Class.create();
+ChangeCalendar.prototype = {
+    initialize: function () {},
 
-            <!-- Section 2: Business Rules -->
-            <section class="content-section" id="business-rules">
-                <h2>Business Rules (The 4 Execution Timings)</h2>
-                <p>
-                    A <strong>Business Rule (BR)</strong> is server-side JavaScript that executes automatically whenever 
-                    a record is queried, inserted, updated, or deleted.
-                </p>
-                <p>
-                    Every Business Rule runs at one of <strong>4 distinct execution timings</strong>:
-                </p>
-
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Timing</th>
-                            <th>When It Runs</th>
-                            <th>Database State</th>
-                            <th>Best Used For</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>before</code></td>
-                            <td>Runs <em>before</em> data is committed to SQL database.</td>
-                            <td>Values are in memory on the <code>current</code> object.</td>
-                            <td>Calculating field values (e.g. setting Assignment Group) or aborting invalid saves (<code>current.setAbortAction(true)</code>).</td>
-                        </tr>
-                        <tr>
-                            <td><code>after</code></td>
-                            <td>Runs <em>immediately after</em> data is saved to SQL database.</td>
-                            <td>Record is permanently committed to database.</td>
-                            <td>Cascading updates to related records (e.g. closing child tasks when the parent incident resolves).</td>
-                        </tr>
-                        <tr>
-                            <td><code>async</code></td>
-                            <td>Runs in the background task queue (asynchronously via <code>sys_trigger</code>).</td>
-                            <td>Record is already committed; runs seconds later.</td>
-                            <td>Sending outbound REST webhooks, heavy integrations, or mass email notifications without slowing down the user.</td>
-                        </tr>
-                        <tr>
-                            <td><code>display</code></td>
-                            <td>Runs while assembling record data to send to the user's browser.</td>
-                            <td>Read-only gathering phase.</td>
-                            <td>Passing server data to the client form via the <code>g_scratchpad</code> object.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Section 3: The Fatal Anti-Pattern -->
-            <section class="content-section" id="br-antipattern">
-                <h2>The Fatal Anti-Pattern: Never Call `current.update()` in a BR</h2>
-                <div class="info-card info-card--important">
-                    <div class="info-card-title">The Infinite Loop Crash Trap</div>
-                    <p>
-                        Calling <code>current.update()</code> inside a Business Rule that triggers on update tells the server: 
-                        <em>"Hey, update this record again!"</em> $\rightarrow$ which triggers the Business Rule again $\rightarrow$ 
-                        which calls <code>current.update()</code> again $\rightarrow$ creating an <strong>infinite recursive loop</strong> 
-                        that crashes server memory!
-                    </p>
-                </div>
-
-                <div class="code-block">
-                    <div class="code-header">
-                        <span class="code-lang">JavaScript (Correct vs Incorrect Syntax)</span>
-                    </div>
-                    <div class="code-body">
-<pre><code>// INCORRECT: Causes infinite loop recursion!
-current.short_description = 'Updated text';
-current.update(); 
-
-// CORRECT (in a 'before' Business Rule):
-// Simply assign the value! ServiceNow automatically commits current to the database.
-current.short_description = 'Updated text';</code></pre>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 4: Script Includes -->
-            <section class="content-section" id="script-includes">
-                <h2>Script Includes (Modular, Reusable Cookbooks)</h2>
-                <p>
-                    Instead of copying and pasting the same 50 lines of complex query code across 15 different Business Rules, 
-                    developers write <strong>Script Includes</strong> (stored in <code>sys_script_include</code>).
-                </p>
-                <p>
-                    A Script Include is a reusable JavaScript class or library that can be called from any server script or API:
-                </p>
-
-                <div class="code-block">
-                    <div class="code-header">
-                        <span class="code-lang">JavaScript (Script Include: IncidentManagerHelper)</span>
-                    </div>
-                    <div class="code-body">
-<pre><code>var IncidentManagerHelper = Class.create();
-IncidentManagerHelper.prototype = {
-    initialize: function() {
-        // Constructor logic
+    /** Is this moment inside the named schedule? */
+    isInside: function (scheduleName, when) {
+        var gr = new GlideRecord('cmn_schedule');
+        if (!gr.get('name', scheduleName)) return false;
+        return new GlideSchedule(gr.getUniqueValue()).isInSchedule(when || new GlideDateTime());
     },
 
-    // Reusable method to check if a caller is a high-priority executive
-    isExecutiveVIP: function(userSysId) {
-        var userGR = new GlideRecord('sys_user');
-        if (userGR.get(userSysId)) {
-            return userGR.getValue('vip') == '1' || userGR.getValue('title').indexOf('Director') !== -1;
-        }
-        return false;
+    type: 'ChangeCalendar'
+};</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Anywhere on the server</span></div><pre><code class="language-javascript">if (new ChangeCalendar().isInside('Year-end freeze'))
+    gs.addErrorMessage(gs.getMessage('Changes are frozen until January.'));</code></pre></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Setting</th><th>Meaning</th></tr></thead><tbody><tr><td>Accessible from</td><td>This scope only, or all. Start with this scope</td></tr>
+<tr><td>Glide AJAX enabled (client callable)</td><td>Lets the browser call it. Off, unless you need it</td></tr>
+<tr><td>Name</td><td>Has to match the class name exactly, or nothing is found</td></tr></tbody></table></div>
+</section>
+
+<!-- Section 5: GlideAjax -->
+<section class="content-section" id="glide-ajax">
+<h2>Asking the server from the browser</h2>
+<p>Somebody chooses a caller, and you want to show their department. The browser does not have it, so it asks.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">1. Script include, client callable</span></div><pre><code class="language-javascript">var CallerInfo = Class.create();
+CallerInfo.prototype = Object.extendsObject(AbstractAjaxProcessor, {
+    get: function () {
+        var gr = new GlideRecordSecure('sys_user');   // respects access rules
+        if (!gr.get(this.getParameter('sysparm_user'))) return '';
+        return JSON.stringify({
+            department: gr.getDisplayValue('department'),
+            location: gr.getDisplayValue('location')
+        });
     },
-
-    type: 'IncidentManagerHelper'
-};</code></pre>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 5: GlideAjax -->
-            <section class="content-section" id="glide-ajax">
-                <h2>GlideAjax (The Client-to-Server Bridge)</h2>
-                <p>
-                    When a user is filling out a form in their browser and needs data from the server (e.g. selecting a Caller 
-                    and automatically pulling their Department and Manager Phone Number), developers use <strong>GlideAjax</strong>.
-                </p>
-                <p>
-                    GlideAjax communicates asynchronously behind the scenes without refreshing the page:
-                </p>
-
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-ajax-server">1. Server Script Include</button>
-                        <button class="tab-btn" data-tab="tab-ajax-client">2. Client Script (Browser)</button>
-                    </div>
-
-                    <div class="tab-panel active" id="tab-ajax-server">
-                        <h3>Server: Script Include (Extends AbstractAjaxProcessor)</h3>
-                        <div class="code-block">
-                            <div class="code-header">
-                                <span class="code-lang">JavaScript (Server Script Include)</span>
-                            </div>
-                            <div class="code-body">
-<pre><code>var UserInfoAjax = Class.create();
-UserInfoAjax.prototype = Object.extendsObject(AbstractAjaxProcessor, {
-
-    getUserDetails: function() {
-        var userId = this.getParameter('sysparm_user_id');
-        var userGR = new GlideRecord('sys_user');
-        
-        if (userGR.get(userId)) {
-            var result = {
-                email: userGR.getValue('email'),
-                phone: userGR.getValue('phone'),
-                department: userGR.getDisplayValue('department')
-            };
-            return JSON.stringify(result);
-        }
-        return null;
-    },
-
-    type: 'UserInfoAjax'
-});</code></pre>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tab-panel" id="tab-ajax-client">
-                        <h3>Client: onChange Client Script</h3>
-                        <div class="code-block">
-                            <div class="code-header">
-                                <span class="code-lang">JavaScript (Client Script)</span>
-                            </div>
-                            <div class="code-body">
-<pre><code>function onChange(control, oldValue, newValue, isLoading, isTemplate) {
-    if (isLoading || newValue === '') return;
-
-    var ga = new GlideAjax('UserInfoAjax');
-    ga.addParam('sysparm_name', 'getUserDetails');
-    ga.addParam('sysparm_user_id', newValue);
-    
-    // Asynchronous non-blocking callback
-    ga.getXMLAnswer(function(response) {
-        if (response) {
-            var data = JSON.parse(response);
-            g_form.setValue('u_contact_email', data.email);
-            g_form.setValue('u_contact_phone', data.phone);
-            g_form.addInfoMessage('Loaded profile for ' + data.department);
-        }
+    type: 'CallerInfo'
+});</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">2. Client script, onChange on caller_id</span></div><pre><code class="language-javascript">function onChange(control, oldValue, newValue, isLoading) {
+    if (isLoading || !newValue) return;
+    var ga = new GlideAjax('CallerInfo');
+    ga.addParam('sysparm_name', 'get');
+    ga.addParam('sysparm_user', newValue);
+    ga.getXMLAnswer(function (answer) {
+        if (!answer) return;
+        var who = JSON.parse(answer);
+        g_form.showFieldMsg('caller_id', who.department + ', ' + who.location, 'info');
     });
-}</code></pre>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+}</code></pre></div>
+<p>Three rules. Parameter names begin with <code>sysparm_</code>. Always use a callback, never <code>getXMLWait()</code>. And remember that <strong>anyone who is signed in can call a client-callable script include</strong> with any parameter they like, so check their rights inside it.</p>
+</section>
 
-            <!-- Section 6: GlideRecord Basics -->
-            <section class="content-section" id="gliderecord-basics">
-                <h2>GlideRecord &amp; GlideAggregate Basics</h2>
-                <p>
-                    <code>GlideRecord</code> is ServiceNow's native JavaScript Object-Relational Mapping (ORM) API 
-                    for interacting with database tables:
-                </p>
+<!-- Section 6: GlideRecord Basics -->
+<section class="content-section" id="gliderecord-basics">
+<h2>Reading and writing records</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Read</span></div><pre><code class="language-javascript">var gr = new GlideRecord('incident');
+gr.addActiveQuery();
+gr.addQuery('priority', 1);
+gr.addQuery('opened_at', '&gt;', gs.daysAgo(7));
+gr.orderByDesc('opened_at');
+gr.setLimit(10);
+gr.query();
+while (gr.next())
+    gs.info(gr.getValue('number') + '  ' + gr.getDisplayValue('assignment_group'));</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Write</span></div><pre><code class="language-javascript">var inc = new GlideRecord('incident');
+inc.initialize();
+inc.setValue('short_description', 'VPN drops every morning');
+inc.setValue('caller_id', gs.getUserID());
+var id = inc.insert();
 
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-gr-query">Query Records</button>
-                        <button class="tab-btn" data-tab="tab-gr-insert">Insert / Update</button>
-                        <button class="tab-btn" data-tab="tab-gr-aggregate">High-Speed Aggregate</button>
-                    </div>
-
-                    <div class="tab-panel active" id="tab-gr-query">
-                        <h3>Querying Records with GlideRecord</h3>
-                        <div class="code-block">
-                            <div class="code-header">
-                                <span class="code-lang">JavaScript</span>
-                            </div>
-                            <div class="code-body">
-<pre><code>var incGR = new GlideRecord('incident');
-incGR.addQuery('active', true);
-incGR.addQuery('priority', 1);
-incGR.orderByDesc('sys_created_on');
-incGR.setLimit(10);
-incGR.query();
-
-while (incGR.next()) {
-    gs.info('Critical Incident: ' + incGR.getValue('number') + ' - ' + incGR.getValue('short_description'));
-}</code></pre>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tab-panel" id="tab-gr-insert">
-                        <h3>Inserting &amp; Updating Records</h3>
-                        <div class="code-block">
-                            <div class="code-header">
-                                <span class="code-lang">JavaScript</span>
-                            </div>
-                            <div class="code-body">
-<pre><code>// Inserting a brand new record
-var newInc = new GlideRecord('incident');
-newInc.initialize();
-newInc.setValue('short_description', 'VPN Gateway Outage');
-newInc.setValue('urgency', 1);
-newInc.setValue('impact', 1);
-var newSysId = newInc.insert(); // Returns 32-character sys_id
-
-// Updating an existing record
-var updateGR = new GlideRecord('incident');
-if (updateGR.get(newSysId)) {
-    updateGR.setValue('work_notes', 'Assigned network engineering team for RCA.');
-    updateGR.update();
-}</code></pre>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tab-panel" id="tab-gr-aggregate">
-                        <h3>Counting Records with GlideAggregate (10x Faster)</h3>
-                        <p>
-                            Never use <code>GlideRecord.getRowCount()</code> to count thousands of rows because it loads every record into server RAM. 
-                            Always use <code>GlideAggregate</code> to run native SQL <code>COUNT(*)</code> queries:
-                        </p>
-                        <div class="code-block">
-                            <div class="code-header">
-                                <span class="code-lang">JavaScript</span>
-                            </div>
-                            <div class="code-body">
-<pre><code>var ga = new GlideAggregate('incident');
-ga.addQuery('active', true);
+if (inc.get(id)) {
+    inc.work_notes = 'Asked the network team to look at the gateway.';
+    inc.update();
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Count</span></div><pre><code class="language-javascript">var ga = new GlideAggregate('incident');
+ga.addActiveQuery();
 ga.addAggregate('COUNT');
+ga.groupBy('priority');
 ga.query();
+while (ga.next())
+    gs.info(ga.getDisplayValue('priority') + ': ' + ga.getAggregate('COUNT'));</code></pre></div>
+<div class="info-card info-card--warning"><div class="info-card-title">The mistake that empties tables</div><p>If a field name in a query is misspelt, that condition is ignored and <strong>every</strong> record matches. Followed by <code>deleteMultiple()</code>, that is a very bad day. Run the query with <code>gs.info</code> first, and look at the count.</p></div>
+<p>Try them under <strong>System Definition &gt; Scripts - Background</strong> on your own instance.</p>
+</section>
 
-if (ga.next()) {
-    var count = ga.getAggregate('COUNT');
-    gs.info('Total Active Incidents: ' + count);
-}</code></pre>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+<section class="content-section" id="gliderecord-reference">
+<h2>GlideRecord methods worth knowing</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Method</th><th>Use</th></tr></thead><tbody><tr><td><code>get(sys_id)</code> or <code>get(field, value)</code></td><td>Load one record</td></tr>
+<tr><td><code>addQuery(field, operator, value)</code></td><td>Add a condition</td></tr>
+<tr><td><code>addEncodedQuery(string)</code></td><td>Add conditions from a filter</td></tr>
+<tr><td><code>addActiveQuery()</code>, <code>addNullQuery(field)</code></td><td>Common shortcuts</td></tr>
+<tr><td><code>setLimit(n)</code></td><td>Stop early. Use it whenever you only need the first few</td></tr>
+<tr><td><code>getValue(field)</code></td><td>The stored value as a string. Prefer it to <code>gr.field</code></td></tr>
+<tr><td><code>getDisplayValue(field)</code></td><td>What a person would see</td></tr>
+<tr><td><code>setValue(field, value)</code></td><td>Set the stored value</td></tr>
+<tr><td><code>updateMultiple()</code>, <code>deleteMultiple()</code></td><td>Change every row the query matches, without a loop</td></tr>
+<tr><td><code>setWorkflow(false)</code></td><td>Skip business rules and notifications. Also skips auditing</td></tr>
+<tr><td><code>autoSysFields(false)</code></td><td>Leave updated-by and updated-on alone</td></tr>
+<tr><td><code>canRead()</code>, <code>canWrite()</code></td><td>Check access for the current user</td></tr></tbody></table></div>
+<div class="info-card info-card--important"><div class="info-card-title">Respect access rules</div><p><code>GlideRecord</code> ignores access controls. For anything triggered by a user, such as a portal widget or a GlideAjax call, use <code>GlideRecordSecure</code>, which applies them. warning Never push gr.field into an array: <code>arr.push(gr.number)</code> stores a pointer to the live record, so every entry ends up with the last value. Use <code>gr.getValue('number')</code>.</p></div>
+</section>
 
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/basics/client-scripting" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">UI Policies &amp; Client Scripts</span>
-                </a>
-                <a href="/basics/flow-designer" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Flow Designer &amp; Workflows</span>
-                </a>
-            </nav>
+<section class="content-section" id="events-and-jobs">
+<h2>Events, script actions and scheduled jobs</h2>
+<p>Events separate “something happened” from “what we do about it”.</p>
+<div class="flow-container">
+<div class="flow-step"><div class="flow-step-label">Register</div><div class="flow-step-desc">Add the name to the event registry, sysevent_register</div></div>
+<div class="flow-step"><div class="flow-step-label">Queue</div><div class="flow-step-desc">gs.eventQueue('incident.vip', current, parm1, parm2)</div></div>
+<div class="flow-step"><div class="flow-step-label">Process</div><div class="flow-step-desc">The event processor picks it up within seconds</div></div>
+<div class="flow-step"><div class="flow-step-label">React</div><div class="flow-step-desc">Notifications and script actions listening for the name run</div></div>
+</div>
+<p>Use a scheduled script (<code>sysauto_script</code>) for work tied to the clock rather than to a record. Set a <strong>Run as</strong> user, spread start times, and log how many records you touched.</p>
+</section>
 
-        </div>
-    </div>
-</main>
+<section class="content-section" id="server-performance">
+<h2>Keeping it fast</h2>
+<ul><li>Query on indexed fields: <code>sys_id</code>, <code>number</code>, references, <code>active</code>.</li><li>Never query inside a loop. Collect the ids, then use one <code>IN</code> query.</li><li>Dot-walking three levels in a loop costs three queries per row.</li><li>Use <code>GlideAggregate</code> for counts and sums.</li><li>Watch <strong>System Diagnostics &gt; Slow Queries</strong> and the timings in <code>syslog_transaction</code>.</li></ul>
+</section>
 
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<!-- Page Navigation Footer -->

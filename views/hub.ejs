@@ -1,0 +1,18 @@
+<%- include('partials/top') %>
+<main class="hub" id="main">
+    <header class="hub-head">
+        <h1><%= module.name %></h1>
+        <p class="lead"><%= module.blurb %></p>
+        <p class="hub-facts"><%= module.pages.length %> pages and <%= dict.forModule(module.id).length %> documented tables.
+            <% if (module.id !== 'basics') { %>In a hurry? Go straight to the <a href="<%= module.url %>/data-model">data model</a> or the <a href="<%= module.url %>/simulator">record simulator</a>.<% } else { %>New to the platform? Take them in order.<% } %></p>
+    </header>
+    <ol class="plates" data-plates>
+        <% module.pages.forEach(p => { %>
+        <li><a class="plate" href="<%= p.url %>" data-tilt data-stop="<%= p.url %>">
+            <span class="roundel"><b><%= module.code %></b><i><%= p.no %></i></span>
+            <span class="plate-text"><strong><%= p.title %></strong><span><%= p.blurb %></span></span>
+        </a></li>
+        <% }) %>
+    </ol>
+</main>
+<%- include('partials/bottom') %>

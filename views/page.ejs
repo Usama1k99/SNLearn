@@ -1,0 +1,44 @@
+<%
+    const isSim = page.slug === 'simulator';
+    const css = isSim ? ['/styles/simulator.css'] : [];
+    const extras = { 'app-builder-sandbox': '/scripts/lab.js', 'career-roadmap': '/scripts/chooser.js' };
+    const js = isSim ? ['/scripts/simulator.js'] : ['/scripts/diagrams.js', ...(extras[page.slug] ? [extras[page.slug]] : [])];
+%>
+<%- include('partials/top', { styles: css }) %>
+<div class="shell">
+    <%- include('partials/sidebar') %>
+    <main class="doc" id="main">
+        <header class="sign">
+            <div class="sign-top">
+                <span class="roundel" aria-label="Page <%= page.no %> of <%= module.name %>"><b><%= module.code %></b><i><%= page.no %></i></span>
+                <h1><%= page.title %></h1>
+            </div>
+            <p class="lead"><%= page.blurb %></p>
+            <nav class="band" aria-label="Neighbouring pages">
+                <% if (prev) { %><a href="<%= prev.url %>" rel="prev" id="prevPage"><small>Previous</small><%= prev.title %></a><% } else { %><a href="<%= module.url %>"><small>Start of line</small><%= module.name %></a><% } %>
+                <% if (next) { %><a href="<%= next.url %>" rel="next" id="nextPage"><small>Next</small><%= next.title %></a><% } else { %><a href="/"><small>End of line</small>Back to the map</a><% } %>
+            </nav>
+        </header>
+        <div class="prose">
+            <%- body %>
+            <% if (locals.sim) { %><%- include('partials/simulator', { sim }) %><% } %>
+            <% if (page.slug === 'data-model') { %>
+            <%- include('partials/table-list', { list: dict.forModule(module.id) }) %>
+            <% } else if (tables.length && !isSim) { %>
+            <section class="content-section used" id="tables-used">
+                <h2>Tables on this page</h2>
+                <ul class="table-cards">
+                    <% tables.map(n => dict.byName[n]).forEach(t => { %>
+                    <li><a href="/tables/<%= t.name %>"><code><%= t.name %></code><b><%= t.label %></b><span><%= t.what %></span></a></li>
+                    <% }) %>
+                </ul>
+            </section>
+            <% } %>
+        </div>
+        <nav class="band band-end" aria-label="Continue">
+            <% if (prev) { %><a href="<%= prev.url %>"><small>Previous</small><%= prev.title %></a><% } else { %><a href="<%= module.url %>"><small>Start of line</small><%= module.name %></a><% } %>
+            <% if (next) { %><a href="<%= next.url %>"><small>Next</small><%= next.title %></a><% } else { %><a href="/"><small>End of line</small>Back to the map</a><% } %>
+        </nav>
+    </main>
+</div>
+<%- include('partials/bottom', { scripts: js }) %>

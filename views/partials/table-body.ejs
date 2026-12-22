@@ -1,0 +1,25 @@
+<div class="tbody">
+    <% if (t.note) { %><p class="tnote"><%= t.note %></p><% } %>
+    <p class="tmeta">
+        <% if (t.ext) { %>Extends <% [t.ext, ...(dict.byName[t.ext] ? dict.byName[t.ext].ancestry : [])].forEach((a, i) => { %><%= i ? ', which extends ' : '' %><% if (dict.byName[a]) { %><a href="/tables/<%= a %>"><code><%= a %></code></a><% } else { %><code><%= a %></code><% } %><% }) %>, so it also has every field from there. <% } else { %>Does not extend another table. <% } %>
+        <% if (t.refsIn.length) { %>Referenced by <%= t.refsIn.length %> documented field<%= t.refsIn.length === 1 ? '' : 's' %>. <% } %>
+        <% if (t.roles) { %>Roles: <%= t.roles %>. <% } %>
+        <% if (!t.confirmed) { %><strong>We could not find this name in ServiceNow’s documentation, so check it in your instance.</strong><% } %>
+    </p>
+    <% if (t.fields.length) { %>
+    <div class="scroll"><table class="fields">
+        <thead><tr><th>Field</th><th>Column</th><th>Type</th><th>Notes</th></tr></thead>
+        <tbody>
+        <% t.fields.forEach(f => { %>
+            <tr>
+                <td><%= f.label %></td>
+                <td><% if (f.column) { %><code><%= f.column %></code><% } else { %><span class="muted" title="Documented by label. Check the column name in your instance.">by label only</span><% } %></td>
+                <td><% if (f.type === 'ref' || f.type === 'list') { %><%= f.type === 'ref' ? 'Reference to' : 'List of' %> <% if (dict.byName[f.target]) { %><a href="/tables/<%= f.target %>"><code><%= f.target %></code></a><% } else { %><code><%= f.target %></code><% } %><% } else { %><%= ({ int: 'Integer', bool: 'True/False', datetime: 'Date/Time', html: 'HTML', document: 'Document ID', conditions: 'Conditions', url: 'URL', json: 'JSON' })[f.type] || (f.type.charAt(0).toUpperCase() + f.type.slice(1)) %><% } %></td>
+                <td><%= f.note %></td>
+            </tr>
+        <% }) %>
+        </tbody>
+    </table></div>
+    <% } else if (t.ext) { %><p class="muted">Its own fields are not listed here. Most of what you will use is inherited.</p><% } %>
+    <% if (locals.brief) { %><p class="tmore"><a href="/tables/<%= t.name %>">Open <%= t.label %></a></p><% } %>
+</div>

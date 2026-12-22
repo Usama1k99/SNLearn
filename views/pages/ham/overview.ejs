@@ -1,394 +1,100 @@
-<%- include('../../partials/head', { title: 'Overview & Architecture — HAM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'ham' }) %>
+<!-- 1. Core Architecture -->
+<section class="content-section" id="core-architecture">
+<h2>One device, two records</h2>
+<p>Every laptop, server and switch is described twice. The <strong>asset</strong> says what you own and what it cost. The <strong>configuration item</strong> says what it does and what depends on it. They are separate records with separate owners, and most trouble in HAM comes from forgetting that.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Hardware asset, <code>alm_hardware</code></th><th>Configuration item, <code>cmdb_ci_hardware</code> and its children</th></tr></thead><tbody><tr><td>Question it answers</td><td>Who has it, what did it cost, when does the warranty end?</td><td>Is it running, what runs on it, what breaks if it stops?</td></tr>
+<tr><td>Owner</td><td>Asset management, procurement, finance</td><td>Operations, infrastructure, security</td></tr>
+<tr><td>Begins</td><td>When it is ordered or received</td><td>When it is received, or when Discovery first sees it</td></tr>
+<tr><td>Ends</td><td>When it is disposed of or sold</td><td>When it leaves the network</td></tr>
+<tr><td>Typical fields</td><td><code>asset_tag</code>, <code>cost</code>, <code>purchase_date</code>, <code>warranty_expiration</code>, <code>assigned_to</code>, <code>stockroom</code></td><td><code>name</code>, <code>ip_address</code>, <code>os</code>, <code>operational_status</code>, <code>support_group</code></td></tr>
+<tr><td>Linked records</td><td>Purchase order line, contract, lease, depreciation</td><td>Incidents, changes, vulnerabilities, service map</td></tr></tbody></table></div>
+<p>Each one points at the other: <code>alm_asset.ci</code> holds the CI, and <code>cmdb_ci.asset</code> holds the asset.</p>
+<h3>Not everything needs both</h3>
+<p>A rack server needs both. A box of 200 keyboards needs neither a serial number nor a CI: it is one <code>alm_consumable</code> record with a quantity of 200. A virtual server is the opposite, a CI with no asset. The <strong>model category</strong> decides which records get created, so nobody has to remember.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Model category setting</th><th>Effect</th></tr></thead><tbody><tr><td>Asset class and CI class both filled in</td><td>Creating either record creates the other</td></tr>
+<tr><td>Asset class only</td><td>An asset with no CI, such as a consumable</td></tr>
+<tr><td>CI class only</td><td>A CI with no asset, such as a virtual machine</td></tr>
+<tr><td>Enforce CI verification</td><td>New CIs do <strong>not</strong> become assets by themselves. Somebody reviews them first</td></tr>
+<tr><td>Allow in bundle, allow as master</td><td>Whether the asset may be part of a kit, or lead one</td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">One question that settles it</div><p>Would finance ask about it, or would the service desk? Finance questions belong on the asset. Service desk questions belong on the CI.</p></div>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'ham', moduleLabel: 'HAM', activePage: 'overview' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#core-architecture" class="toc-link">1. Core Architecture: Asset vs CI</a>
-                    <a href="#csdm-lifecycle" class="toc-link">2. CSDM 4.0 Lifecycle Stages</a>
-                    <a href="#sync-engine" class="toc-link">3. Asset-CI Synchronization</a>
-                    <a href="#normalization-engine" class="toc-link">4. Hardware Normalization</a>
-                    <a href="#platform-evolution" class="toc-link">5. Washington DC &amp; Xanadu</a>
-                </nav>
-            </div>
-        </aside>
+<!-- 2. CSDM 4.0 Lifecycle Stages -->
+<section class="content-section" id="csdm-lifecycle">
+<h2>Life cycle: old status fields and the new standard</h2>
+<p>Assets and CIs each had their own status field, with their own values. CSDM adds a shared pair that means the same on both: <code>life_cycle_stage</code> and <code>life_cycle_stage_status</code>. The older fields still exist, and <code>life_cycle_mapping</code> keeps old and new aligned.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Asset state</th><th>Roughly, in CSDM terms</th><th>What is going on</th></tr></thead><tbody><tr><td>On order</td><td>Plan and purchase</td><td>Bought, not here yet</td></tr>
+<tr><td>In stock, In transit</td><td>Build and deploy</td><td>Being prepared or moved</td></tr>
+<tr><td>In use, In maintenance</td><td>Operate</td><td>Doing its job, or being repaired</td></tr>
+<tr><td>In stock, Pending disposal</td><td>Retire</td><td>Finished with, waiting to leave</td></tr>
+<tr><td>Retired, Disposed</td><td>Retire</td><td>Gone, with paperwork</td></tr></tbody></table></div>
+<h3>Asset states and values</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>Value of <code>install_status</code></th><th>Common substates</th></tr></thead><tbody><tr><td>In use</td><td><code>1</code></td><td>Pending return, pending refresh</td></tr>
+<tr><td>On order</td><td><code>2</code></td><td></td></tr>
+<tr><td>In maintenance</td><td><code>3</code></td><td></td></tr>
+<tr><td>In stock</td><td><code>6</code></td><td>Available, Reserved, Defective, Pending repair, Pending install, Pending disposal, Pending transfer</td></tr>
+<tr><td>Retired</td><td><code>7</code></td><td>Disposed, Sold, Donated, Vendor credit</td></tr>
+<tr><td>Missing</td><td><code>8</code></td><td>Lost, Stolen</td></tr>
+<tr><td>In transit</td><td><code>9</code></td><td></td></tr>
+<tr><td>Consumed</td><td><code>10</code></td><td>Consumables only</td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">In reports</div><p>Pick one model and stick to it. New dashboards should use the life cycle fields. Many shipped HAM flows still act on state and substate, so do not stop filling those in.</p></div>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/ham">HAM</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Overview &amp; Architecture</span>
-                </div>
-                <h1 class="content-title">HAM Pro Architecture &amp; <span class="gradient-text">CSDM Lifecycle</span></h1>
-                <p class="content-subtitle">
-                    The foundational duality of physical IT governance: Unifying financial, contractual ownership in the Asset Repository with operational, technical topology in the CMDB.
-                </p>
-            </div>
+<!-- 3. Asset-CI Sync Engine -->
+<section class="content-section" id="sync-engine">
+<h2>How the two stay in step</h2>
+<div class="diagram-block"><div class="diagram-title">Either record can come first</div><div class="mermaid">
+graph LR
+  PO["Purchase order line&lt;br/&gt;proc_po_item"] --&gt;|received| A["Asset&lt;br/&gt;alm_hardware"]
+  D["Discovery or a&lt;br/&gt;Service Graph connector"] --&gt;|identified by IRE| C["CI&lt;br/&gt;cmdb_ci_computer"]
+  A --&gt;|"model category has a CI class"| C
+  C --&gt;|"model category has an asset class"| A
+  A &lt;--&gt;|"mapped fields"| C
+  class A,C key
+</div></div>
+<p><strong>Asset first.</strong> You receive a laptop. A business rule on <code>alm_asset</code> reads the model category, creates a CI in the class it names, and fills in the reference on both sides.</p>
+<p><strong>CI first.</strong> Discovery finds a server nobody recorded. The Identification and Reconciliation Engine creates the CI, and the model category then creates an asset for it. That asset has no cost, purchase order or warranty yet. A list of assets with an empty cost is a useful weekly report.</p>
+<h3>Which fields are copied</h3>
+<p>Mappings are records you can edit, under <strong>Asset &gt; Administration &gt; Asset-CI Field Mapping</strong>. They work in both directions, and each side can have a condition.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Good to know</th><th>Why it matters</th></tr></thead><tbody><tr><td>Only fields on <code>alm_asset</code> can be mapped</td><td>A field that exists only on <code>alm_hardware</code> is not available</td></tr>
+<tr><td>Status has its own mapping tables</td><td>The asset’s State maps to the CI’s Install status and Hardware status through <code>alm_asset_ci_state_mapping</code> and <code>alm_hardware_state_mapping</code></td></tr>
+<tr><td>A condition can limit the mapping</td><td>For example, copy Location for hardware and not for software</td></tr>
+<tr><td>The old way was a script</td><td>If <code>AssetAndCISynchronizer</code> was customised in your instance, move those changes into mapping records</td></tr></tbody></table></div>
+</section>
 
-            <!-- 1. Core Architecture -->
-            <section class="content-section" id="core-architecture">
-                <h2>1. Core Architecture: The Asset vs. CI Duality</h2>
-                <p>
-                    Every physical computer, server, router, and peripheral in an enterprise exists simultaneously in two distinct realms: the <strong>Financial/Legal Realm</strong> and the <strong>Technical/Operational Realm</strong>. In ServiceNow, failing to recognize this fundamental duality is the leading cause of failed ITAM and CMDB implementations.
-                </p>
+<!-- 4. Normalization Engine -->
+<section class="content-section" id="normalization-engine">
+<h2>Model normalization</h2>
+<p>Suppliers and scanners do not agree on names. The same machine can arrive as “Dell Inc. PowerEdge R740”, “Dell Computer Corp R740” and “POWEREDGE R740”. Until those are one model you cannot count them, price them or say when support ends.</p>
+<p>HAM compares each model with the ServiceNow content library and writes the clean values next to the raw ones.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Field on the model</th><th>Example</th></tr></thead><tbody><tr><td>Normalized manufacturer</td><td>Dell</td></tr>
+<tr><td>Normalized product</td><td>PowerEdge R740</td></tr>
+<tr><td>Normalized model</td><td>PowerEdge R740</td></tr>
+<tr><td>Device type</td><td>Rack server</td></tr>
+<tr><td>Normalization status</td><td>Whether the match was complete, partial, manual or missing</td></tr></tbody></table></div>
+<p>The match is driven by the manufacturer name and by the model name or number, so correct those two first when something will not normalize. The <code>HAM - Hardware Normalization</code> job does the work. You can also open a model and normalize it by hand. The library lives in <code>sn_hamp_hw_product_model</code>, <code>sn_hamp_hw_product</code> and <code>sn_hamp_hw_manufacturer</code>, and your own additions go in the matching <code>sn_hamp_custom_</code> tables. Never edit the shipped library: the next content update overwrites it.</p>
+<h3>Life cycle dates</h3>
+<p>Once a model is normalized, HAM can load the manufacturer’s dates into <code>cmdb_hardware_model_lifecycle</code>, one row per phase. Consumables use <code>cmdb_consumable_model_lifecycle</code>.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Phase</th><th>What it means</th><th>What to do about it</th></tr></thead><tbody><tr><td>General availability</td><td>The product is on sale</td><td>Add it to the catalog</td></tr>
+<tr><td>End of sale</td><td>You can no longer buy it</td><td>Take it off the catalog and name a successor</td></tr>
+<tr><td>End of support</td><td>The maker stops helping and stops fixing</td><td>Plan replacement. After this date firmware flaws stay open</td></tr>
+<tr><td>End of extended support</td><td>Paid support ends too</td><td>Nothing should still be running on it</td></tr></tbody></table></div>
+<p>Some makers never publish dates. From version 15 of HAM, the library supplies <strong>approximated dates</strong> for those models and marks them with a life cycle code. The property <code>approximate_dates_in_hw_lifecycle</code> turns them off. If a date matters for a budget, look at the code before you rely on it.</p>
+<div class="info-card info-card--warning"><div class="info-card-title">The current phase can lag</div><p>After you normalize a model, its phases are all inactive until <code>HAM - Daily Job</code> runs, which can take a day. Use <strong>Calculate Lifecycle Phase</strong> on the model if you need it now.</p></div>
+</section>
 
-                <div class="grid-2" style="margin-top: 20px;">
-                    <div class="card-basic">
-                        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-primary); font-weight: 700; margin-bottom: 6px;">The Financial &amp; Contractual Realm</div>
-                        <h3 style="margin-top: 0;">Hardware Asset (<code>alm_hardware</code>)</h3>
-                        <p>
-                            Tracks <em>what we own, where it came from, and who pays for it</em>:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Financial Value:</strong> Purchase price, freight cost, residual book value, salvage value, and accumulated depreciation schedules.</li>
-                            <li><strong>Contractual Bounds:</strong> Master Service Agreements (MSAs), lease return commitments, warranty coverage dates, and maintenance vendors.</li>
-                            <li><strong>Physical Custody:</strong> Assigned end-user, owning cost center, stockroom storage bin, and in-transit bill of lading.</li>
-                            <li><strong>Procurement Audit:</strong> Linked Purchase Order (<code>proc_po</code>), receiving slip timestamp, and invoice line.</li>
-                        </ul>
-                    </div>
+<!-- 5. Platform Evolution -->
+<section class="content-section" id="platform-evolution">
+<h2>What HAM adds to basic asset management</h2>
+<p>The base platform already has assets, stockrooms, transfer orders and purchase orders. Hardware Asset Management, the <code>sn_hamp</code> application, adds:</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Capability</th><th>What it gives you</th><th>Key tables</th></tr></thead><tbody><tr><td>Content service and normalization</td><td>One clean name per model, with life cycle dates</td><td><code>sn_hamp_hw_product_model</code>, <code>sn_hamp_lifecycle_definition</code></td></tr>
+<tr><td>Refresh</td><td>Eligible devices replaced through a managed flow</td><td><code>sn_hamp_hw_refresh_line</code>, <code>sn_hamp_ztr_request</code></td></tr>
+<tr><td>Reclamation</td><td>Collecting devices from people who leave or change role</td><td><code>sn_hamp_asset_reclaim_line</code></td></tr>
+<tr><td>Loaners</td><td>Booking and return of temporary devices</td><td><code>sn_hamp_loaner_asset_order</code></td></tr>
+<tr><td>Returns and repair</td><td>RMA requests with their tasks</td><td><code>sn_hamp_rma_request</code></td></tr>
+<tr><td>Disposal</td><td>Orders with stages and certificates</td><td><code>sn_hamp_hardware_disposal</code></td></tr>
+<tr><td>Audits</td><td>Mobile scanning, including blind counts and RFID</td><td><code>sn_itam_common_asset_audit</code>, <code>rfid_asset</code></td></tr>
+<tr><td>Workspace</td><td>Views for managers, stockrooms and requests</td><td></td></tr></tbody></table></div>
+</section>
 
-                    <div class="card-basic">
-                        <div style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent-secondary); font-weight: 700; margin-bottom: 6px;">The Technical &amp; Operational Realm</div>
-                        <h3 style="margin-top: 0;">Configuration Item (<code>cmdb_ci_hardware</code>)</h3>
-                        <p>
-                            Tracks <em>what the device is doing, how it connects, and which business services it supports</em>:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Operational State:</strong> In Use, In Maintenance, Degraded, Staged, or Decommissioned.</li>
-                            <li><strong>Technical Attributes:</strong> Hostname, IPv4/IPv6 addresses, MAC addresses, firmware build, and operating system kernel version.</li>
-                            <li><strong>Relationship Graph:</strong> Upstream business service dependencies, hypervisor clustering, network switch ports, and power distribution units.</li>
-                            <li><strong>ITSM Telemetry:</strong> Active incidents, change window approvals, problem root-cause records, and vulnerability findings.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="info-card info-card--tip" style="margin-top: 24px;">
-                    <div class="info-card-title">Architectural Axiom: Not Every Asset is a CI</div>
-                    <p>
-                        A high-end data center rack server is both an <strong>Asset</strong> (financial ledger, lease, depreciation) and a <strong>CI</strong> (IP address, services hosted, network dependencies). Conversely, a bulk pallet of 200 USB keyboards in a warehouse is an <strong>Asset</strong> (consumable inventory item tracked by quantity in <code>alm_consumable</code>), but having 200 individual CI records in the CMDB would create catastrophic operational noise. HAM Pro uses <strong>Model Categories</strong> to enforce exactly when an item spawns an Asset, a CI, or both.
-                    </p>
-                </div>
-            </section>
-
-            <!-- 2. CSDM 4.0 Lifecycle Stages -->
-            <section class="content-section" id="csdm-lifecycle">
-                <h2>2. CSDM 4.0 Standard Lifecycle Model</h2>
-                <p>
-                    Historically, ServiceNow asset and configuration records suffered from competing state fields: <code>install_status</code> on <code>alm_asset</code>, <code>install_status</code> on <code>cmdb_ci</code>, and <code>operational_status</code> on hardware CIs. In recent releases (Washington DC and Xanadu), ServiceNow standardized hardware tracking under the <strong>Common Services Data Model (CSDM 4.0)</strong> unified lifecycle framework.
-                </p>
-                <p>
-                    Under CSDM 4.0, every hardware record is governed by two standardized fields:
-                </p>
-                <ul>
-                    <li><code>lifecycle_stage</code>: The overarching high-level phase in the asset's lifespan.</li>
-                    <li><code>lifecycle_stage_status</code>: The granular operational condition within that stage.</li>
-                </ul>
-
-                <div class="diagram-block" style="margin: 28px 0;">
-                    <div class="diagram-title">CSDM 4.0 Hardware Lifecycle State Machine</div>
-                    <div class="mermaid">
-                    stateDiagram-v2
-                        direction LR
-                        
-                        state "1. Planning" as S1 {
-                            [*] --> Requested
-                            Requested --> Approved
-                        }
-                        
-                        state "2. Sourcing / Staging" as S2 {
-                            Ordered --> In_Transit
-                            In_Transit --> In_Stockroom
-                            In_Stockroom --> Prepped
-                        }
-                        
-                        state "3. Operational" as S3 {
-                            Deployed --> In_Use
-                            In_Use --> Under_Repair
-                            Under_Repair --> In_Use
-                            In_Use --> Loaner_Custody
-                        }
-                        
-                        state "4. Retirement" as S4 {
-                            Decommissioned --> Pending_Disposal
-                            Pending_Disposal --> Vendor_Departure
-                        }
-                        
-                        state "5. Disposed" as S5 {
-                            Sanitized --> Destroyed
-                            Sanitized --> Sold_Resold
-                            Sanitized --> Donated
-                        }
-                        
-                        S1 --> S2: Purchase Order Executed
-                        S2 --> S3: Deployed to User / Rack
-                        S3 --> S4: Refresh / EOL Reached
-                        S4 --> S5: HADO Completed
-                    </div>
-                </div>
-
-                <div class="data-table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>CSDM Lifecycle Stage</th>
-                                <th>Lifecycle Stage Status</th>
-                                <th>Legacy Asset State / Substate</th>
-                                <th>Legacy CI Operational Status</th>
-                                <th>Real-World Hardware Context</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Planning</strong></td>
-                                <td><code>Requested</code></td>
-                                <td>Ordered / Pre-allocated</td>
-                                <td>Non-Operational / Planned</td>
-                                <td>End-user catalog request submitted; awaiting manager approval.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Sourcing</strong></td>
-                                <td><code>In Transit</code></td>
-                                <td>In Stock / In Transit</td>
-                                <td>Non-Operational / Pending</td>
-                                <td>Freight shipment moving from vendor factory to central warehouse.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Staging</strong></td>
-                                <td><code>In Stockroom</code></td>
-                                <td>In Stock / Available</td>
-                                <td>Non-Operational / Staged</td>
-                                <td>Asset received at loading dock, verified, and placed on warehouse shelf.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Operational</strong></td>
-                                <td><code>In Use</code></td>
-                                <td>In Use / —</td>
-                                <td>Operational / In Service</td>
-                                <td>Laptop handed to employee or server racked in production cluster.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Operational</strong></td>
-                                <td><code>Under Repair</code></td>
-                                <td>In Stock / Pending Repair</td>
-                                <td>Non-Operational / Maintenance</td>
-                                <td>Device with failed motherboard sent to OEM depot under warranty.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Retirement</strong></td>
-                                <td><code>Pending Disposal</code></td>
-                                <td>In Stock / Pending Disposal</td>
-                                <td>Non-Operational / Retired</td>
-                                <td>Aged equipment pulled from service, awaiting HADO batch pickup.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Disposed</strong></td>
-                                <td><code>Destroyed</code></td>
-                                <td>Retired / Disposed</td>
-                                <td>Non-Operational / Terminated</td>
-                                <td>Hard drives shredded by certified e-waste partner with attached CoD.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- 3. Asset-CI Sync Engine -->
-            <section class="content-section" id="sync-engine">
-                <h2>3. The Asset-CI Synchronization Engine</h2>
-                <p>
-                    ServiceNow ensures that financial records and configuration records do not drift apart through the <strong>AssetAndCISynchronizer</strong> script include. This engine coordinates bi-directional synchronization through event-driven Business Rules.
-                </p>
-
-                <div class="diagram-block" style="margin: 28px 0;">
-                    <div class="diagram-title">Bi-Directional Asset-CI Synchronization Architecture</div>
-                    <div class="mermaid">
-                    graph TD
-                        subgraph ProcurementFlow["Procurement and Receiving"]
-                            PO[Purchase Order Line] -->|Receive Box| Dock[Receiving Slip Line]
-                            Dock -->|Auto-Generates| NewAsset["Hardware Asset (alm_hardware)"]
-                        end
-
-                        subgraph SyncBridge["Model Category Bridge (cmdb_model_category)"]
-                            NewAsset -->|Evaluates Model Category| BridgeCheck{"Enforce CI Verification?"}
-                            BridgeCheck -->|Yes: AssetAndCISynchronizer| NewCI["Configuration Item (cmdb_ci_computer)"]
-                        end
-
-                        subgraph DiscoveryFlow["Discovery and SGC Engine"]
-                            ACC[Service Graph / Discovery] -->|Payload Scan| DiscCI["Discovered CI Record"]
-                            DiscCI -->|Lookup Model Category| AutoAsset["Auto-Creates Missing Asset"]
-                        end
-
-                        subgraph BiDirectionalSync["Active Synchronized Fields"]
-                            NewAsset <-->|State and Install Status| NewCI
-                            NewAsset <-->|Assigned To| NewCI
-                            NewAsset <-->|Location| NewCI
-                            NewAsset <-->|Company and Cost Center| NewCI
-                        end
-
-                        classDef default fill:#161b26,stroke:#334155,stroke-width:1px,color:#f8fafc
-                        classDef highlight fill:#161b26,stroke:#10b981,stroke-width:2px,color:#f8fafc
-                        classDef warn fill:#161b26,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-                        class BridgeCheck highlight
-                        class NewAsset,NewCI warn
-                    </div>
-                </div>
-
-                <div class="grid-2">
-                    <div class="card-basic">
-                        <h4>Asset-to-CI Creation Rule</h4>
-                        <p>
-                            When a warehouse technician processes a receiving slip, the business rule <code>Create CI on insert</code> fires on <code>alm_asset</code>. It checks the linked Model Category:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li>If <code>ci_class</code> is populated, it instantiates a CI of that exact target table (e.g. <code>cmdb_ci_server</code>).</li>
-                            <li>It binds <code>alm_hardware.ci</code> to the new CI and <code>cmdb_ci.asset</code> back to the asset.</li>
-                            <li>If <code>enforce_verification</code> is true, the CI is flagged as <em>Pending Verification</em> until technical credentials check out.</li>
-                        </ul>
-                    </div>
-
-                    <div class="card-basic">
-                        <h4>CI-to-Asset Creation Rule</h4>
-                        <p>
-                            When Agent Client Collector (ACC) or IP Discovery discovers an uncataloged server on the corporate network:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li>ServiceNow Identification and Reconciliation Engine (IRE) reconciles the CI.</li>
-                            <li>Business rule <code>Create Asset on insert</code> checks if an existing asset has matching serial numbers.</li>
-                            <li>If no asset exists, it generates a new <code>alm_hardware</code> record, linking procurement cost as $0.00 until matched with an invoice.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. Normalization Engine -->
-            <section class="content-section" id="normalization-engine">
-                <h2>4. The HAM Pro Normalization Engine</h2>
-                <p>
-                    Raw discovery tools frequently ingest dirty, fragmented strings from BIOS and manufacturer labels. A single Dell server model might enter the system as <em>"Dell Inc. PowerEdge R740"</em>, <em>"Dell Computer Corp R740"</em>, or <em>"PowerEdge R740 XD"</em>.
-                </p>
-                <p>
-                    HAM Pro includes the <strong>Content Delivery Service (CDS)</strong>, which normalizes hardware models against ServiceNow's curated library of hundreds of thousands of enterprise models.
-                </p>
-
-                <div class="grid-3" style="margin-top: 20px;">
-                    <div class="card-basic">
-                        <div style="color: var(--accent-primary); font-weight: 700; margin-bottom: 6px;">Tier 1: Manufacturer</div>
-                        <h4>Company Normalization</h4>
-                        <p>
-                            Maps raw manufacturer strings (e.g., <em>"Hewlett-Packard"</em>, <em>"HP Corp"</em>, <em>"HPE"</em>) to the standardized <code>core_company</code> master record.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <div style="color: var(--accent-secondary); font-weight: 700; margin-bottom: 6px;">Tier 2: Model &amp; Spec</div>
-                        <h4>Product Standardization</h4>
-                        <p>
-                            Cleans model numbers, device types, processor architectures, and form factors into a single canonical <code>cmdb_hardware_product_model</code> record.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <div style="color: var(--accent-tertiary); font-weight: 700; margin-bottom: 6px;">Tier 3: Lifecycles</div>
-                        <h4>Milestone Intelligence</h4>
-                        <p>
-                            Automatically populates critical lifecycle dates directly from manufacturer engineering feeds: EOM, EOS, EOL, and EOES.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="data-table-wrapper" style="margin-top: 24px;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Milestone Acronym</th>
-                                <th>Full Milestone Name</th>
-                                <th>Definition</th>
-                                <th>HAM Pro Operational Impact</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>EOM</strong></td>
-                                <td>End of Manufacturing</td>
-                                <td>The vendor ceases factory production of the hardware unit.</td>
-                                <td>Procurement warns buyers that replacement parts will shift to third-party inventory.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>EOS</strong></td>
-                                <td>End of Sale</td>
-                                <td>The product can no longer be ordered directly through standard OEM price lists.</td>
-                                <td>Catalog managers deactivate the hardware model from standard employee request catalog items.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>EOL</strong></td>
-                                <td>End of Life</td>
-                                <td>The primary commercial lifecycle has concluded; vendor transitions to maintenance mode.</td>
-                                <td>Automated scheduled jobs flag active assets as <em>Eligible for Refresh</em>.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>EOES</strong></td>
-                                <td>End of Extended Support</td>
-                                <td>Vendor discontinues all firmware patches, security updates, and technical hotfixes.</td>
-                                <td>Triggers high-priority SecOps risk flags; assets must be decommissioned immediately.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- 5. Platform Evolution -->
-            <section class="content-section" id="platform-evolution">
-                <h2>5. Washington DC &amp; Xanadu Platform Evolution</h2>
-                <p>
-                    Recent ServiceNow releases have expanded HAM Pro beyond conventional inventory counting into proactive logistics automation:
-                </p>
-
-                <div class="grid-2" style="margin-top: 20px;">
-                    <div class="card-basic">
-                        <h4>Zero Touch Hardware Requests (Xanadu)</h4>
-                        <p>
-                            Automates the entire device fulfillment journey. When a new hire is onboarded, the system evaluates local stockroom inventory, generates picking tasks for technicians, triggers automated shipping label generation via carrier APIs, and updates asset tracking numbers without administrative manual entry.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>Device as a Service (DaaS) Governance</h4>
-                        <p>
-                            Enterprises increasingly lease laptops and servers through subscription bundles. HAM Pro tracks recurring monthly billing, minimum lease terms, buyout options, and automatic return scheduling before penalty windows hit.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>Inventory Repair Workflows</h4>
-                        <p>
-                            Manages defective hardware staging. Automatically routes broken devices through RMA verification, OEM depot shipment, loaner substitution, warranty cost recovery, and return inspection.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>Enhanced Mobile RFID &amp; Barcode Scanning</h4>
-                        <p>
-                            Empowers stockroom teams using the ServiceNow Agent mobile app to conduct multi-scan blind audits, instantly matching 50+ barcodes simultaneously against expected stockroom manifests.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Navigation Links -->
-            <nav class="page-nav" style="margin-top: 40px;">
-                <a href="/ham" class="page-nav-link">
-                    <span class="page-nav-label">Previous</span>
-                    <span class="page-nav-title">HAM Hub Overview</span>
-                </a>
-                <a href="/ham/data-model" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Section</span>
-                    <span class="page-nav-title">Asset &amp; CI Data Model</span>
-                </a>
-            </nav>
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<!-- Navigation Links -->

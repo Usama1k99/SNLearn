@@ -1,0 +1,14 @@
+<%- include('partials/top') %>
+<main class="hub" id="main">
+    <header class="hub-head">
+        <% if (locals.broke) { %>
+        <h1>This page failed to load</h1>
+        <p class="lead">The server hit an error while building it. Reload to try again, or head back to the map.</p>
+        <% } else { %>
+        <h1>No station here</h1>
+        <p class="lead">There is no page at this address. Pages were renamed at some point, so search is the quickest way to find what you wanted.</p>
+        <% } %>
+        <p class="actions"><button type="button" class="btn" data-open="search">Search SNLearn</button> <a class="btn alt" href="/">Open the map</a></p>
+    </header>
+</main>
+<%- include('partials/bottom') %>

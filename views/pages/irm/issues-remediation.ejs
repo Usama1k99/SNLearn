@@ -1,529 +1,130 @@
-<%- include('../../partials/head', { title: 'Issues, Remediation & Exceptions — IRM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'irm' }) %>
+<!-- Issue Overview -->
+<section class="content-section" id="issue-overview">
+<h2>What an issue is</h2>
+<p>An issue (<code>sn_grc_issue</code>) says that something is not as it should be, and that somebody is going to decide what to do about it.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>It comes from</th><th>Created</th></tr></thead><tbody><tr><td>An indicator that failed</td><td>By itself, if the indicator is set to</td></tr>
+<tr><td>An attestation answered with no</td><td>By itself</td></tr>
+<tr><td>An audit</td><td>By the auditor</td></tr>
+<tr><td>A third-party assessment</td><td>By a rule on wrong answers, or by the assessor</td></tr>
+<tr><td>A risk event</td><td>By the person who analysed it</td></tr>
+<tr><td>Anybody who notices something</td><td>By hand, from the portal</td></tr></tbody></table></div>
+<p>Its <code>item</code> field points to the control or risk, and <code>profile</code> to the entity. Fill in both. Without them the issue exists and changes nothing: no control turns red, no score moves, and nobody’s dashboard shows it.</p>
+<p>An issue is not an incident. The incident restores the service this morning. The issue asks why the safeguard was not there.</p>
+</section>
 
-<main class="irm-page">
-        <div class="irm-page-layout">
-            <aside class="irm-sidebar">
-                <%- include('../../partials/sidebar-nav', { module: 'irm', moduleLabel: 'IRM', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-                <div class="sidebar-section toc-section">
-                    <div class="sidebar-label">On This Page</div>
-                    <nav class="sidebar-nav">
-                        <a href="#issue-overview" class="toc-link">Issues in IRM</a>
-                        <a href="#issue-lifecycle" class="toc-link">Issue Lifecycle</a>
-                        <a href="#remediation-tasks" class="toc-link">Remediation Tasks</a>
-                        <a href="#exception-management" class="toc-link">Exception Management</a>
-                        <a href="#risk-treatment" class="toc-link">Risk Treatment Plans</a>
-                        <a href="#grc-workspace" class="toc-link">GRC Workspace & Dashboards</a>
-                        <a href="#developer-issues" class="toc-link">Developer Patterns</a>
-                    </nav>
-                </div>
-            </aside>
+<!-- Issue Lifecycle -->
+<section class="content-section" id="issue-lifecycle">
+<h2>Life of an issue</h2>
+<div class="diagram-block"><div class="diagram-title">States</div><div class="mermaid">
+graph LR
+  N["New"] --&gt; A["Analyze&lt;br/&gt;what, why, how bad?"] --&gt; R["Respond&lt;br/&gt;fix it or accept it"] --&gt; V["Review&lt;br/&gt;is it really fixed?"] --&gt; C["Closed"]
+  V -.-&gt;|no| R
+  class R key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>Done when</th></tr></thead><tbody><tr><td>New</td><td>It has an owner and a due date</td></tr>
+<tr><td>Analyze</td><td>The cause is known, not only the symptom. A response is chosen</td></tr>
+<tr><td>Respond</td><td>Every task is finished, or the acceptance is approved</td></tr>
+<tr><td>Review</td><td>Somebody other than the person who fixed it agrees</td></tr>
+<tr><td>Closed</td><td>It has a closing note that makes sense next year</td></tr></tbody></table></div>
+<p>Triage can be switched on in front of this, so that a small team sorts new issues before owners see them. It is worth having once you get more than a few each day.</p>
+<h3>The part people skip</h3>
+<p>Between Respond and Closed, <strong>check again</strong>: run the indicator, or repeat the attestation. The control turns compliant because of that new result and not because the issue was closed.</p>
+</section>
 
-            <div class="irm-content">
-                <div class="content-header">
-                    <div class="breadcrumb">
-                        <a href="/">Home</a>
-                        <span class="breadcrumb-sep">›</span>
-                        <a href="/irm">IRM</a>
-                        <span class="breadcrumb-sep">›</span>
-                        <span>Issues, Remediation & Exceptions</span>
-                    </div>
-                    <h1 class="content-title">Issues, Remediation & <span class="gradient-text">Exceptions</span></h1>
-                    <p class="content-subtitle">
-                        When controls fail, audits reveal gaps, or policies can't be met — IRM's issue management 
-                        framework tracks every finding from detection through remediation or exception. Understand 
-                        the full lifecycle, risk treatment strategies, and GRC workspaces that tie it all together.
-                    </p>
-                </div>
+<!-- Remediation Tasks -->
+<section class="content-section" id="remediation-tasks">
+<h2>Remediation tasks</h2>
+<p>Tasks (<code>sn_grc_task</code>) divide the work between teams. Each belongs to exactly one issue. If one fix solves several issues, group them under a parent issue and put the task there.</p>
+<div class="diagram-block"><div class="diagram-title">One issue, three teams</div><div class="mermaid">
+graph TD
+  I["Issue: Payroll access was not reviewed"] --&gt; A["Payroll team&lt;br/&gt;Review all accounts now"]
+  I --&gt; B["Platform team&lt;br/&gt;Schedule it each quarter"]
+  I --&gt; C["HR&lt;br/&gt;Tell IT about leavers the same day"]
+  class I key
+</div></div>
+<p>The first task fixes today. The second and third stop it from coming back. If every task on an issue is of the first kind, you will see the same issue next year.</p>
+<p>Work that belongs in another process should go there. Raise a change or an incident from the task and link it, and let the engineers use the tool they know.</p>
+</section>
 
-                <!-- Issue Overview -->
-                <section class="content-section" id="issue-overview">
-                    <h2>Issues in IRM</h2>
-                    <p>
-                        An <strong>Issue</strong> in ServiceNow IRM represents a gap, finding, or deficiency 
-                        that needs to be addressed. Issues are the reactive side of risk management — they are 
-                        created when something goes wrong (a control fails, an audit identifies a weakness, or 
-                        a compliance requirement is not met).
-                    </p>
+<!-- Exception Management -->
+<section class="content-section" id="exception-management">
+<h2>Exceptions</h2>
+<p>Sometimes a rule cannot be met: a machine that cannot be patched, a supplier who will not agree. An exception makes that official for a limited time.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>It must have</th><th>Because</th></tr></thead><tbody><tr><td>A reason</td><td>“Too expensive” is a reason. “Not possible” usually is not</td></tr>
+<tr><td>The exact scope</td><td>These three servers, not “legacy systems”</td></tr>
+<tr><td>A risk rating</td><td>The compliance manager can ask the risk manager for one</td></tr>
+<tr><td>Something that helps meanwhile</td><td>Isolate it, watch it, limit who can use it</td></tr>
+<tr><td>An end date</td><td>Six or twelve months. An extension is a new decision</td></tr></tbody></table></div>
+<p>An approved exception does not make the control compliant. It says that the gap is known and agreed. States and tables are on the <a href="/irm/policy-compliance#policy-exceptions">policy page</a>. Exceptions can also be requested straight from Vulnerability Response for a finding that cannot be fixed in time.</p>
+<p>Count them by policy once a year. If a third of the company has an exception from one rule, change the rule.</p>
+</section>
 
-                    <h3>How Issues Get Created</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Source</th>
-                                    <th>Trigger</th>
-                                    <th>Auto-Created?</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>Control Indicator Failure</strong></td>
-                                    <td>An automated or scripted indicator returns a "Fail" result</td>
-                                    <td>Yes — if "auto-create issue" is enabled on the indicator</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Failed Attestation</strong></td>
-                                    <td>A control owner attests that a control is ineffective</td>
-                                    <td>Yes — system auto-generates an issue linked to the control</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Audit Finding</strong></td>
-                                    <td>An auditor documents a finding during an audit engagement</td>
-                                    <td>Manual — auditor creates the issue from the audit workbench</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Risk Event</strong></td>
-                                    <td>A risk materializes (a security incident, compliance breach, etc.)</td>
-                                    <td>Can be automated via Flow Designer or Business Rule</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Manual Reporting</strong></td>
-                                    <td>A stakeholder identifies and reports a gap or concern</td>
-                                    <td>Manual — user creates the issue directly</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Vendor Assessment</strong></td>
-                                    <td>A TPRM assessment reveals vendor non-compliance</td>
-                                    <td>Semi-automated — triggered from assessment review</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+<!-- Risk Treatment Plans -->
+<section class="content-section" id="risk-treatment">
+<h2>Issue or risk?</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Issue</th><th>Risk</th></tr></thead><tbody><tr><td>About</td><td>Something that <strong>is</strong> wrong</td><td>Something that <strong>might</strong> happen</td></tr>
+<tr><td>Ends</td><td>When it is fixed or accepted</td><td>When the thing it is about is gone</td></tr>
+<tr><td>Work is called</td><td>Remediation</td><td>Response</td></tr>
+<tr><td>Example</td><td>The backup failed on Tuesday</td><td>We may lose data if a disk fails</td></tr></tbody></table></div>
+<p>They lead to each other. Several issues on one entity show that a risk was scored too low. A risk that happens becomes a <strong>risk event</strong>, and usually leaves issues behind. The four ways to respond to a risk are on the <a href="/irm/risk-lifecycle#risk-response">risk page</a>.</p>
+</section>
 
-                    <div class="info-card info-card--important">
-                        <div class="info-card-title">Issue Linkage</div>
-                        <p>
-                            Issues in IRM are always linked to their source context — a specific control, risk, 
-                            entity, or audit engagement. This linkage is critical because it enables roll-up 
-                            reporting (e.g., "How many open issues does Entity X have?") and ensures that 
-                            resolving an issue updates the compliance status of the parent control or risk.
-                        </p>
-                    </div>
-                </section>
+<!-- GRC Workspace & Dashboards -->
+<section class="content-section" id="grc-workspace">
+<h2>Where to work</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Workspace</th><th>For</th><th>Opens with</th></tr></thead><tbody><tr><td>Compliance Workspace</td><td>Compliance managers, control owners</td><td>Controls, attestations, policies, exceptions</td></tr>
+<tr><td>Risk Workspace</td><td>Risk managers</td><td>Register, assessments, heat maps, events</td></tr>
+<tr><td>Audit Workspace</td><td>Auditors</td><td>Plans, engagements, tests</td></tr>
+<tr><td>Risk Portal and Employee Center</td><td>Everybody else</td><td>Answer an attestation, report an event, ask for an exception</td></tr></tbody></table></div>
+<p>Most people in the company only ever need the last one. If control owners have to learn a workspace to click “yes” four times a year, they will not.</p>
+</section>
 
-                <!-- Issue Lifecycle -->
-                <section class="content-section" id="issue-lifecycle">
-                    <h2>Issue Lifecycle</h2>
-                    <p>
-                        GRC Issues follow a structured state flow from creation to closure. Each state transition 
-                        represents a distinct phase of the investigation and remediation process.
-                    </p>
-
-                    <div class="diagram-block">
-                        <div class="diagram-title">GRC Issue State Flow</div>
-                        <div class="mermaid">
-                        stateDiagram-v2
-                            [*] --> New
-                            New --> Analyze : Assigned for investigation
-                            Analyze --> Respond : Root cause identified
-                            Respond --> Review : Remediation complete
-                            Review --> Closed : Verified effective
-                            Review --> Respond : Rework needed
-                            Analyze --> Accepted : Risk accepted
-                            Accepted --> Closed : Acceptance approved
-                        </div>
-                    </div>
-
-                    <h3>State Descriptions</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>State</th>
-                                    <th>Description</th>
-                                    <th>Owner</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>New</strong></td>
-                                    <td>Issue is created and awaiting triage. Assignment group and priority are set.</td>
-                                    <td>Issue Creator / System</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Analyze</strong></td>
-                                    <td>Issue is being investigated. Root cause analysis, impact assessment, and stakeholder communication occur here.</td>
-                                    <td>Issue Assignee</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Respond</strong></td>
-                                    <td>Active remediation. Remediation tasks are created and tracked. This is where the actual fix happens.</td>
-                                    <td>Remediation Owner(s)</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Review</strong></td>
-                                    <td>Remediation is complete and under review. A manager or auditor validates that the fix is effective.</td>
-                                    <td>Issue Manager / Auditor</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Accepted</strong></td>
-                                    <td>The risk is accepted rather than remediated (requires formal approval with justification and expiration date).</td>
-                                    <td>Risk Owner / Senior Leadership</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Closed</strong></td>
-                                    <td>Issue is resolved (remediated or formally accepted). The parent control/risk status is updated.</td>
-                                    <td>System / Issue Manager</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <!-- Remediation Tasks -->
-                <section class="content-section" id="remediation-tasks">
-                    <h2>Remediation Tasks</h2>
-                    <p>
-                        Remediation tasks are the <strong>actionable work items</strong> created to resolve 
-                        a GRC issue. A single issue can have multiple remediation tasks assigned to different 
-                        teams or individuals, allowing parallel workstreams for complex remediation efforts.
-                    </p>
-
-                    <h3>Remediation Task Properties</h3>
-                    <ul>
-                        <li><strong>Parent Issue</strong> — Every remediation task is linked to exactly one GRC Issue.</li>
-                        <li><strong>Assignment</strong> — Can be assigned to a specific user or assignment group.</li>
-                        <li><strong>Due Date</strong> — Calculated based on issue severity and organizational SLAs.</li>
-                        <li><strong>Evidence</strong> — Remediation owners can attach evidence (screenshots, config exports, logs) to demonstrate that the fix was implemented.</li>
-                        <li><strong>State Flow</strong> — Open → In Progress → Complete → Verified.</li>
-                    </ul>
-
-                    <div class="diagram-block">
-                        <div class="diagram-title">Issue to Remediation Task Breakdown</div>
-                        <div class="mermaid">
-                        flowchart TB
-                            ISSUE["GRC Issue<br/>Firewall Rules Non-Compliant"]
-                            RT1["Remediation Task 1<br/>Update firewall rules<br/>(Network Team)"]
-                            RT2["Remediation Task 2<br/>Update documentation<br/>(Security Team)"]
-                            RT3["Remediation Task 3<br/>Re-run compliance scan<br/>(GRC Team)"]
-
-                            ISSUE --> RT1
-                            ISSUE --> RT2
-                            ISSUE --> RT3
-
-                            style ISSUE fill:transparent,stroke:#ef4444,color:#d1d5db
-                            style RT1 fill:transparent,stroke:#3b82f6,color:#d1d5db
-                            style RT2 fill:transparent,stroke:#f59e0b,color:#d1d5db
-                            style RT3 fill:transparent,stroke:#10b981,color:#d1d5db
-                        </div>
-                    </div>
-
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">Issue Closure Gate</div>
-                        <p>
-                            An issue cannot move to the <strong>Closed</strong> state until all of its 
-                            remediation tasks are marked as <strong>Complete</strong> or <strong>Cancelled</strong>. 
-                            This gate ensures that no issue is prematurely closed while work remains outstanding. 
-                            This is enforced by an OOTB Business Rule on the <code>sn_grc_issue</code> table.
-                        </p>
-                    </div>
-                </section>
-
-                <!-- Exception Management -->
-                <section class="content-section" id="exception-management">
-                    <h2>Exception Management</h2>
-                    <p>
-                        Sometimes a policy or control requirement <strong>cannot be met</strong> — perhaps 
-                        due to technical limitations, cost constraints, or business priorities. Rather than 
-                        ignoring the non-compliance, organizations use <strong>exceptions</strong> to formally 
-                        document, approve, and track these deviations.
-                    </p>
-
-                    <h3>Exception Lifecycle</h3>
-                    <div class="diagram-block">
-                        <div class="diagram-title">Exception Request Flow</div>
-                        <div class="mermaid">
-                        flowchart LR
-                            A["Request<br/>Exception"] --> B["Justify &<br/>Document"]
-                            B --> C["Risk Assessment<br/>(Impact Analysis)"]
-                            C --> D["Manager<br/>Review"]
-                            D -->|"Approved"| E["Active Exception<br/>(Time-Bound)"]
-                            D -->|"Denied"| F["Must Remediate"]
-                            E --> G["Expiration<br/>Review"]
-                            G -->|"Renew"| D
-                            G -->|"Resolve"| H["Exception<br/>Closed"]
-
-                            style A fill:transparent,stroke:#3b82f6,color:#d1d5db
-                            style B fill:transparent,stroke:#8b5cf6,color:#d1d5db
-                            style C fill:transparent,stroke:#f59e0b,color:#d1d5db
-                            style D fill:transparent,stroke:#6b7280,color:#d1d5db
-                            style E fill:transparent,stroke:#10b981,color:#d1d5db
-                            style F fill:transparent,stroke:#ef4444,color:#d1d5db
-                            style G fill:transparent,stroke:#f59e0b,color:#d1d5db
-                            style H fill:transparent,stroke:#6b7280,color:#d1d5db
-                        </div>
-                    </div>
-
-                    <h3>Exception Requirements</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Requirement</th>
-                                    <th>Description</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>Business Justification</strong></td>
-                                    <td>Clear explanation of why the requirement cannot be met and the business rationale.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Risk Assessment</strong></td>
-                                    <td>Quantified assessment of the risk introduced by the exception (impact, likelihood, residual risk).</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Compensating Controls</strong></td>
-                                    <td>Alternative measures implemented to mitigate the risk (e.g., additional monitoring, manual checks).</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Expiration Date</strong></td>
-                                    <td>Exceptions must be time-bound (typically 6-12 months). Permanent exceptions are strongly discouraged.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Approval Chain</strong></td>
-                                    <td>Minimum two levels of approval — the control owner's manager and the risk committee or CISO.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <!-- Risk Treatment Plans -->
-                <section class="content-section" id="risk-treatment">
-                    <h2>Risk Treatment Plans</h2>
-                    <p>
-                        While issues and remediation are <strong>reactive</strong> (fixing something that's 
-                        already broken), <strong>risk treatment plans</strong> are <strong>proactive</strong> — 
-                        strategic responses to identified risks before they materialize into incidents.
-                    </p>
-
-                    <h3>The Four Treatment Strategies</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Strategy</th>
-                                    <th>Description</th>
-                                    <th>When to Use</th>
-                                    <th>Example</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><span style="color:#10b981;font-weight:600;">Mitigate</span></td>
-                                    <td>Implement controls to reduce the likelihood or impact of the risk</td>
-                                    <td>Risk is within appetite after mitigation; cost of controls is justified</td>
-                                    <td>Deploy MFA to reduce unauthorized access risk</td>
-                                </tr>
-                                <tr>
-                                    <td><span style="color:#3b82f6;font-weight:600;">Transfer</span></td>
-                                    <td>Shift the financial impact to a third party (insurance, outsourcing)</td>
-                                    <td>Risk impact is primarily financial; transfer is cost-effective</td>
-                                    <td>Purchase cyber insurance for data breach liability</td>
-                                </tr>
-                                <tr>
-                                    <td><span style="color:#ef4444;font-weight:600;">Avoid</span></td>
-                                    <td>Eliminate the risk entirely by discontinuing the activity that creates it</td>
-                                    <td>Risk exceeds appetite and cannot be adequately mitigated</td>
-                                    <td>Stop collecting unnecessary PII to avoid privacy risk</td>
-                                </tr>
-                                <tr>
-                                    <td><span style="color:#f59e0b;font-weight:600;">Accept</span></td>
-                                    <td>Acknowledge the risk and take no additional action (requires formal approval)</td>
-                                    <td>Risk is within appetite; cost of mitigation exceeds potential impact</td>
-                                    <td>Accept minor availability risk for non-critical internal tool</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <p>
-                        In ServiceNow, risk treatment is managed through <strong>Risk Response Tasks</strong> 
-                        linked to specific risk records. These tasks track the implementation of the chosen 
-                        treatment strategy and provide audit evidence of risk management decisions.
-                    </p>
-                </section>
-
-                <!-- GRC Workspace & Dashboards -->
-                <section class="content-section" id="grc-workspace">
-                    <h2>GRC Workspace & Dashboards</h2>
-                    <p>
-                        ServiceNow provides specialized <strong>workspaces</strong> that give risk and compliance 
-                        teams a unified, single-pane-of-glass view for managing their daily work.
-                    </p>
-
-                    <h3>Key Workspaces</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Workspace</th>
-                                    <th>Primary Users</th>
-                                    <th>Key Features</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>Risk Workspace</strong></td>
-                                    <td>Risk Managers, Risk Analysts</td>
-                                    <td>Risk register, risk assessments, treatment plans, risk heat maps, entity risk rollup</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Issue Workspace</strong></td>
-                                    <td>Issue Owners, Remediation Teams</td>
-                                    <td>Open issues, remediation task tracking, SLA compliance, issue aging reports</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Compliance Workspace</strong></td>
-                                    <td>Compliance Officers, Control Owners</td>
-                                    <td>Control status overview, attestation management, policy exceptions, authority document tracking</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Audit Workspace</strong></td>
-                                    <td>Internal Auditors</td>
-                                    <td>Audit planning, engagement tracking, evidence management, finding documentation</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <h3>Dashboard Visualizations</h3>
-                    <ul>
-                        <li><strong>Risk Heat Maps</strong> — 2D matrix plotting risks by impact (Y-axis) and likelihood (X-axis). Color-coded by risk severity.</li>
-                        <li><strong>Control Effectiveness Donut Charts</strong> — Percentage breakdown of compliant, non-compliant, and untested controls.</li>
-                        <li><strong>Issue Aging Bar Charts</strong> — Time-based view showing how long issues have been open, grouped by severity.</li>
-                        <li><strong>Trend Lines</strong> — Performance Analytics trend charts showing risk posture changes over time.</li>
-                        <li><strong>Entity Risk Rollup</strong> — Aggregated risk scores per entity (business unit, application, vendor) with drill-down capability.</li>
-                    </ul>
-                </section>
-
-                <!-- Developer Patterns -->
-                <section class="content-section" id="developer-issues">
-                    <h2>Developer Patterns</h2>
-                    <p>
-                        Developers working with IRM issues, remediation, and exceptions commonly encounter 
-                        these implementation and customization scenarios.
-                    </p>
-
-                    <h3>Common Development Tasks</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Task</th>
-                                    <th>Approach</th>
-                                    <th>Key Tables</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>Auto-create issues from external findings (pen test reports, etc.)</td>
-                                    <td>Scripted REST API that creates <code>sn_grc_issue</code> records with proper linkage to controls/entities</td>
-                                    <td><code>sn_grc_issue</code>, <code>sn_compliance_control</code></td>
-                                </tr>
-                                <tr>
-                                    <td>Custom remediation SLA calculation</td>
-                                    <td>Business Rule on <code>sn_grc_issue</code> that calculates due date based on severity, entity criticality, and regulatory requirements</td>
-                                    <td><code>sn_grc_issue</code>, <code>sn_grc_remediation_task</code></td>
-                                </tr>
-                                <tr>
-                                    <td>Exception expiration notifications</td>
-                                    <td>Flow Designer with scheduled trigger that queries active exceptions nearing expiration and sends notifications</td>
-                                    <td><code>sn_grc_exception</code>, Flow Designer</td>
-                                </tr>
-                                <tr>
-                                    <td>Custom risk heat map widget</td>
-                                    <td>Service Portal widget using PA (Performance Analytics) API to render dynamic heat map data</td>
-                                    <td><code>sn_risk_risk</code>, PA API</td>
-                                </tr>
-                                <tr>
-                                    <td>Integrate issues with ITSM incidents</td>
-                                    <td>Flow Designer that creates a linked Incident when a critical GRC issue is created, enabling ITSM teams to track the technical fix</td>
-                                    <td><code>sn_grc_issue</code>, <code>incident</code></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <h3>Code Pattern: Auto-Create Issue from External Finding</h3>
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="code-lang">JavaScript — Scripted REST API for Issue Ingestion</span>
-                            <button class="code-copy" type="button" aria-label="Copy code to clipboard">Copy</button>
-                        </div>
-                        <div class="code-body">
-                            <pre><code class="language-javascript">// Scripted REST API: POST /api/x_custom/grc_issues
-(function process(request, response) {
+<!-- Developer Patterns -->
+<section class="content-section" id="developer-issues">
+<h2>Creating issues from outside</h2>
+<p>A penetration test, a cloud scanner or another audit tool can create issues over an API. Write a small Scripted REST API and not a direct Table API integration. The Table API runs business rules too, but you want to check what you were sent, avoid duplicates, and be able to change your data model without breaking the caller.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Scripted REST API, POST /findings</span></div><pre><code class="language-javascript">(function process(request, response) {
     var body = request.body.data;
-    
-    // Validate required fields
-    if (!body.finding_title || !body.control_sys_id) {
+    if (!body || !body.title || !body.control || !body.external_id) {
         response.setStatus(400);
-        response.setBody({
-            error: 'Missing required fields: finding_title, control_sys_id'
-        });
-        return;
+        return { error: 'title, control and external_id are required' };
     }
-    
-    var issueGR = new GlideRecord('sn_grc_issue');
-    issueGR.initialize();
-    issueGR.setValue('short_description', body.finding_title);
-    issueGR.setValue('description', body.finding_details || '');
-    issueGR.setValue('priority', body.severity || '3');
-    issueGR.setValue('state', 'new');
-    
-    // Link to the control
-    issueGR.setValue('control', body.control_sys_id);
-    
-    // Get the entity from the control
-    var controlGR = new GlideRecord('sn_compliance_control');
-    if (controlGR.get(body.control_sys_id)) {
-        issueGR.setValue('profile', controlGR.getValue('profile'));
+    var control = new GlideRecordSecure('sn_compliance_control');
+    if (!control.get('number', body.control)) {
+        response.setStatus(404);
+        return { error: 'No control ' + body.control };
     }
-    
-    // Set source for traceability
-    issueGR.setValue('source', 'External Pen Test');
-    
-    var sysId = issueGR.insert();
-    
-    response.setStatus(201);
-    response.setBody({
-        result: {
-            sys_id: sysId,
-            number: issueGR.getValue('number'),
-            message: 'GRC Issue created successfully'
-        }
-    });
-})(request, response);</code></pre>
-                        </div>
-                    </div>
+    // The same finding sent twice updates one issue.
+    var issue = new GlideRecordSecure('sn_grc_issue');
+    var exists = issue.get('correlation_id', body.external_id);
+    if (!exists) {
+        issue.initialize();
+        issue.setValue('correlation_id', body.external_id);
+        issue.setValue('item', control.getUniqueValue());
+        issue.setValue('profile', control.getValue('profile'));
+    }
+    issue.setValue('short_description', body.title);
+    issue.setValue('description', body.details || '');
+    exists ? issue.update() : issue.insert();
+    response.setStatus(exists ? 200 : 201);
+    return { number: issue.getValue('number') };
+})(request, response);</code></pre></div>
+<p><code>GlideRecordSecure</code> respects the access of the integration’s user, so give that user a role for issues and nothing more.</p>
+</section>
 
-                    <div class="info-card info-card--warning">
-                        <div class="info-card-title">Avoid Using Table API for GRC Records</div>
-                        <p>
-                            Do <strong>not</strong> use the standard Table API (<code>/api/now/table/sn_grc_issue</code>) 
-                            to create GRC records from external systems. The Table API bypasses critical UI policies, 
-                            state flow validation, and business rules that ensure data integrity. Always use 
-                            <strong>Scripted REST APIs</strong> or <strong>IntegrationHub</strong> to enforce 
-                            business logic and maintain proper audit trails.
-                        </p>
-                    </div>
-                </section>
+<section class="content-section" id="issue-links">
+<h2>One issue, several causes</h2>
+<p>An issue has one main control or risk in its <code>item</code> field. When a single gap affects more, use the link tables and do not create copies.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Link it to</th><th>Table</th></tr></thead><tbody><tr><td>More controls or risks</td><td><code>sn_grc_m2m_issue_item</code></td></tr>
+<tr><td>Policies and authority documents</td><td><code>sn_grc_m2m_issue_document</code></td></tr>
+<tr><td>Control objectives</td><td><code>sn_grc_m2m_issue_content</code></td></tr>
+<tr><td>Audits</td><td><code>sn_grc_m2m_issue_engagement</code></td></tr></tbody></table></div>
+</section>
 
-                <nav class="page-nav">
-                    <a href="/irm/continuous-monitoring" class="page-nav-link">
-                        <span class="page-nav-label">← Previous</span>
-                        <span class="page-nav-title">Continuous Monitoring & Control Testing</span>
-                    </a>
-                    <a href="/irm/developer-patterns" class="page-nav-link page-nav-link--next">
-                        <span class="page-nav-label">Next →</span>
-                        <span class="page-nav-title">Developer Patterns & APIs</span>
-                    </a>
-                </nav>
-            </div>
-        </div>
-    </main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="remediate-or-accept">
+<h2>Remediate or accept</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Remediate</th><th>Accept</th></tr></thead><tbody><tr><td>What it means</td><td>Fix it</td><td>Live with it, knowingly</td></tr>
+<tr><td>Needs</td><td>Tasks, owner, due date</td><td>A reason, an approver, a review date</td></tr>
+<tr><td>Effect on the control</td><td>Goes compliant once fixed and checked</td><td>Stays non compliant</td></tr></tbody></table></div>
+<div class="info-card info-card--important"><div class="info-card-title">Accepting is not fixing</div><p>An accepted issue leaves the control non compliant, and that is correct. If your dashboard looks bad because of it, the dashboard is telling the truth.</p></div>
+</section>

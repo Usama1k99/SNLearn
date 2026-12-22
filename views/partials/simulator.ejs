@@ -1,0 +1,25 @@
+<script type="application/json" id="simData"><%- JSON.stringify(sim).replace(/</g, '\\u003c') %></script>
+<section class="content-section story" id="story">
+    <h2><%= sim.story.title %></h2>
+    <p><%= sim.story.intro %></p>
+    <ol class="route" id="route" aria-label="Steps in the story">
+        <% sim.story.steps.forEach((s, i) => { %><li><button type="button" data-step="<%= i + 1 %>"><span class="sr"><%= i + 1 %>. <%= s.title %></span></button></li><% }) %>
+    </ol>
+    <noscript><ol><% sim.story.steps.forEach(s => { %><li><strong><%= s.title %>.</strong> <%= s.text %></li><% }) %></ol></noscript>
+</section>
+<div class="sim" id="records" hidden>
+    <div class="leg" id="leg">
+        <p class="leg-n" id="legNo"></p>
+        <div aria-live="polite"><h3 id="legTitle"></h3><p id="legText"></p></div>
+        <div class="leg-go">
+            <button type="button" class="btn alt" id="stepBack">Back</button>
+            <button type="button" class="btn" id="stepNext">Next step</button>
+        </div>
+        <button type="button" class="quiet" id="toRecord" hidden>Return to this step’s record</button>
+    </div>
+    <section class="win" id="win" aria-label="Record viewer" tabindex="-1"></section>
+    <nav class="sets" aria-labelledby="setsTitle">
+        <h3 id="setsTitle">Tables in this story</h3>
+        <ul id="sets"></ul>
+    </nav>
+</div>

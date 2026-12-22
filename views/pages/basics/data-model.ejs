@@ -1,0 +1,70 @@
+<section class="content-section" id="how-to-use">
+<h2>What this page is for</h2>
+<p>These are the tables behind everything in the Basics line: who can sign in, how tables are defined, where scripts and flows are stored, how data arrives, and where history is kept. You will not memorise them. You will come back when you need to answer questions such as “which table stores client scripts?” or “where do I look when an email never arrived?”.</p>
+</section>
+
+<section class="content-section" id="platform-in-one-picture">
+<h2>The platform in one picture</h2>
+<div class="diagram-block"><div class="diagram-title">How the system tables relate</div><div class="mermaid">
+graph TD
+    U["sys_user"] --&gt; GM["sys_user_grmember"]
+    G["sys_user_group"] --&gt; GM
+    G --&gt; GR["sys_group_has_role"]
+    R["sys_user_role"] --&gt; GR
+    R --&gt; ACLR["sys_security_acl_role"]
+    ACL["sys_security_acl"] --&gt; ACLR
+    T["sys_db_object"] --&gt; D["sys_dictionary"]
+    D --&gt; C["sys_choice"]
+    T --&gt; BR["sys_script"]
+    T --&gt; CS["sys_script_client"]
+    T --&gt; UP["sys_ui_policy"]
+    M["sys_metadata"] -.-&gt;|parent of configuration| BR
+    M -.-&gt; CS
+    M -.-&gt; UP
+    M --&gt; UX["sys_update_xml"]
+    UX --&gt; US["sys_update_set"]
+    class T,U,M key
+</div></div>
+<p>Three ideas explain most of it:</p>
+<ul><li><strong>Tables describe tables.</strong> <code>sys_db_object</code> lists every table and <code>sys_dictionary</code> lists every column, including their own.</li><li><strong>Configuration is data.</strong> A business rule is a row in <code>sys_script</code>. That is why you can query, export and compare configuration like any other record.</li><li><strong><code>sys_metadata</code> marks what moves.</strong> If a table extends it, its rows belong to an application and are captured in update sets.</li></ul>
+</section>
+
+<section class="content-section" id="where-is-it">
+<h2>Where do I look?</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Question</th><th>Table</th></tr></thead><tbody><tr><td>Who is in this group?</td><td><code>sys_user_grmember</code></td></tr>
+<tr><td>Who has the admin role, and how did they get it?</td><td><code>sys_user_has_role</code></td></tr>
+<tr><td>What fields does this table have?</td><td><code>sys_dictionary</code></td></tr>
+<tr><td>Why does this dropdown show that option?</td><td><code>sys_choice</code></td></tr>
+<tr><td>Which business rules run on incident?</td><td><code>sys_script</code>, filtered by table</td></tr>
+<tr><td>Why did my flow stop?</td><td><code>sys_flow_context</code></td></tr>
+<tr><td>Was the event queued?</td><td><code>sysevent</code></td></tr>
+<tr><td>Was the email sent?</td><td><code>sys_email</code></td></tr>
+<tr><td>Who changed this field, and when?</td><td><code>sys_audit</code>, or the record’s history</td></tr>
+<tr><td>What was in that import?</td><td><code>sys_import_set_row</code></td></tr>
+<tr><td>Why was that page slow?</td><td><code>syslog_transaction</code></td></tr>
+<tr><td>What is in this update set?</td><td><code>sys_update_xml</code></td></tr></tbody></table></div>
+</section>
+
+<section class="content-section" id="handy-scripts">
+<h2>Scripts for exploring</h2>
+<p>Run these in <strong>Scripts - Background</strong> on your own instance.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Every column on a table, including inherited ones</span></div><pre><code class="language-javascript">var table = 'incident';
+var chain = new TableUtils(table).getTables();      // incident, task
+var list = [];
+for (var i = 0; i &lt; chain.size(); i++) list.push(chain.get(i) + '');
+
+var d = new GlideRecord('sys_dictionary');
+d.addQuery('name', 'IN', list.join(','));
+d.addNotNullQuery('element');
+d.orderBy('name');
+d.query();
+while (d.next()) {
+    gs.info([d.getValue('name'), d.getValue('element'), d.getValue('internal_type'), d.getValue('reference') || ''].join(' | '));
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Every reference field that points at a table</span></div><pre><code class="language-javascript">var target = 'cmdb_ci';
+var r = new GlideRecord('sys_dictionary');
+r.addQuery('internal_type', 'reference');
+r.addQuery('reference', target);
+r.query();
+while (r.next()) gs.info(r.getValue('name') + '.' + r.getValue('element'));</code></pre></div>
+</section>

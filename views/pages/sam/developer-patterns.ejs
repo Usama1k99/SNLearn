@@ -1,377 +1,121 @@
-<%- include('../../partials/head', { title: 'Developer Patterns & APIs — SAM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'sam' }) %>
+<!-- 1. Custom Metrics -->
+<section class="content-section" id="custom-metrics">
+<h2>Your own licence metric</h2>
+<p>If a publisher counts in a way SAM does not know, you can add a metric under <strong>Software Asset &gt; Administration &gt; Custom License Metrics</strong>. You need <code>sam_developer</code> to change one.</p>
+<p>The script runs once for each device or user, called <code>entity</code>, and returns how many rights that one needs. Reconciliation adds them up and compares the total with your entitlements.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">One right for every started 500 GB on the device</span></div><pre><code class="language-javascript">rightsFor();
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'sam', moduleLabel: 'SAM', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-            
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#custom-metrics" class="toc-link">Custom License Metrics</a>
-                    <a href="#ire-payloads" class="toc-link">IRE Ingestion Payloads</a>
-                    <a href="#flow-designer" class="toc-link">Flow Designer Reclamation</a>
-                    <a href="#programmatic-apis" class="toc-link">Programmatic SAM APIs</a>
-                    <a href="#diagnostic-scripts" class="toc-link">Diagnostic Background Scripts</a>
-                </nav>
-            </div>
-        </aside>
+function rightsFor() {
+    var device = new GlideRecord('cmdb_ci_computer');
+    if (!device.get(entity))
+        return -1;                       // could not be worked out
+    var gb = parseFloat(device.getValue('disk_space')) || 0;
+    return Math.ceil(gb / 500);
+}</code></pre></div>
+<h3>When the number is not in the CMDB</h3>
+<p>Use a <strong>resource value</strong> (<code>samp_sw_resource_value</code>). It holds the units consumed for a product, entered by hand or by an integration, and the metric reads it. That suits things like “number of invoices processed”.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">Try it on one product</div><p>Reconcile only that publisher, open the licence metric result, and check two devices by hand. A mistake here is multiplied by every device you own.</p></div>
+</section>
 
-        <div class="irm-content">
-            
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a><span class="breadcrumb-sep">›</span><a href="/sam">SAM</a><span class="breadcrumb-sep">›</span><span>Developer Patterns</span>
-                </div>
-                <h1 class="content-title">Developer Patterns, <span class="gradient-text">Scripting & APIs</span></h1>
-                <p class="content-subtitle">
-                    How ServiceNow developers build custom license metrics, construct robust IRE ingestion payloads, orchestrate client reclamation flows, and interact with the SAM Pro calculation engine programmatically.
-                </p>
-            </div>
-
-            <!-- 1. Custom Metrics -->
-            <section class="content-section" id="custom-metrics">
-                <h2>Scripting Custom License Metrics</h2>
-                <p>
-                    While ServiceNow provides out-of-the-box publisher packs for Microsoft, Oracle, IBM, and VMware, enterprise contracts frequently contain bespoke commercial licensing terms. For instance, a backup software vendor might license by <em>"Total Managed Terabytes"</em>, or an industrial IoT app might license by <em>"Connected Gateway Devices"</em>.
-                </p>
-                <p>
-                    Developers can implement custom licensing logic by extending the SAM metric framework using a custom Script Include attached to a <strong>Custom License Metric (<code>samp_custom_license_metric_definition</code>)</strong> record:
-                </p>
-
-                <div class="code-block">
-                    <div class="code-header"><span class="code-lang">JavaScript — Custom License Metric Script Include</span><button class="code-copy">Copy</button></div>
-                    <div class="code-body">
-<pre><code>var CustomStorageMetricCalculator = Class.create();
-CustomStorageMetricCalculator.prototype = {
-    initialize: function(softwareModelGr) {
-        this.softwareModelGr = softwareModelGr;
-    },
-
-    /**
-     * Calculates the total consumed rights for a storage-based software model.
-     * Metric: 1 License Right = Every 500 GB of attached SAN/NAS storage.
-     * @return {Number} Total rights required
-     */
-    calculateRightsRequired: function() {
-        var totalStorageGB = 0;
-        var rightsRequired = 0;
-
-        // Query all active installations of this software model
-        var grInstall = new GlideRecord('cmdb_sam_sw_install');
-        grInstall.addQuery('discovery_model.software_model', this.softwareModelGr.getUniqueValue());
-        grInstall.addQuery('install_status', 'installed');
-        grInstall.query();
-
-        var processedServers = [];
-
-        while (grInstall.next()) {
-            var serverSysId = grInstall.getValue('installed_on');
-            if (processedServers.indexOf(serverSysId) !== -1) {
-                continue; // Avoid counting the same server twice
-            }
-            processedServers.push(serverSysId);
-
-            // Query attached storage capacity from CMDB disk table
-            var grDisk = new GlideRecord('cmdb_ci_disk');
-            grDisk.addQuery('computer', serverSysId);
-            grDisk.query();
-
-            while (grDisk.next()) {
-                totalStorageGB += parseFloat(grDisk.getValue('capacity_gb') || 0);
-            }
-        }
-
-        // Apply contract conversion: 1 license per 500 GB (rounded up)
-        rightsRequired = Math.ceil(totalStorageGB / 500);
-
-        gs.info('[SAM Custom Metric] Model: ' + this.softwareModelGr.display_name + 
-                ' | Total Storage: ' + totalStorageGB + ' GB | Rights Required: ' + rightsRequired);
-
-        return rightsRequired;
-    },
-
-    type: 'CustomStorageMetricCalculator'
-};</code></pre>
-                    </div>
-                </div>
-
-                <div class="info-card info-card--tip" style="margin-top: 16px;">
-                    <div class="info-card-title">Integration with the Reconciliation Engine</div>
-                    <p>
-                        When the scheduled reconciliation job executes, it queries all software models. If a model is bound to a custom license metric, the engine instantiates your Script Include, invokes the calculation method, and automatically writes the output to <code>samp_license_metric_result</code>.
-                    </p>
-                </div>
-            </section>
-
-            <!-- 2. IRE Payloads -->
-            <section class="content-section" id="ire-payloads">
-                <h2>Service Graph Connectors & IRE Ingestion Payloads</h2>
-                <p>
-                    Direct database insertion into <code>cmdb_sam_sw_install</code> using <code>gr.insert()</code> is an anti-pattern that creates orphaned records and duplicate CIs. In modern ServiceNow implementations, developers must format software inventory payloads using the <strong>Identification & Reconciliation Engine (IRE)</strong> API:
-                </p>
-
-                <div class="code-block">
-                    <div class="code-header"><span class="code-lang">JavaScript — IRE JSON Payload for Software Installation</span><button class="code-copy">Copy</button></div>
-                    <div class="code-body">
-<pre><code>// Constructing an IRE identification and relationship payload
-var irePayload = {
-    items: [
-        {
-            className: 'cmdb_ci_server',
-            values: {
-                name: 'DB-PROD-SQL01',
-                serial_number: 'VMware-42 1b 88 c9',
-                ip_address: '10.200.4.15'
-            }
-        },
-        {
+<!-- 2. IRE Payloads -->
+<section class="content-section" id="ire-payloads">
+<h2>Loading installs from script</h2>
+<p>Write to the CMDB through the Identification and Reconciliation Engine, not with <code>insert()</code>. It finds the right device, avoids duplicates, and respects which source is allowed to change what.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">A server with one install</span></div><pre><code class="language-javascript">var payload = {
+    items: [{
+        className: 'cmdb_ci_win_server',
+        values: { name: 'db-prod-01', serial_number: 'VMware-42 1b 88 c9' },
+        related: [{
             className: 'cmdb_sam_sw_install',
             values: {
-                display_name: 'Microsoft SQL Server 2019 Standard',
+                display_name: 'Microsoft SQL Server 2022 (64-bit)',
                 publisher: 'Microsoft Corporation',
-                version: '15.0.2000.5',
-                install_date: gs.nowDateTime(),
-                last_used: gs.nowDateTime(),
-                uninstall_string: 'MsiExec.exe /X{87B9F100-34A1-4F29-92DF-39F224BC1900}'
+                version: '16.0.1000.6'
             }
-        }
-    ],
-    relations: [
-        {
-            parent: 0, // References cmdb_ci_server item
-            child: 1,  // References cmdb_sam_sw_install item
-            type: 'Installed on::Installs'
-        }
-    ]
+        }]
+    }]
 };
+var out = sn_cmdb.IdentificationEngine.createOrUpdateCI('Manual Import', JSON.stringify(payload));
+gs.info(JSON.stringify(JSON.parse(out), null, 2));</code></pre></div>
+<p>Software installs are not CIs, so they go in as <strong>related items</strong> of the device. Read the output: it says for each item whether it was inserted, updated or left alone, and why.</p>
+<p>For a regular feed, build it with Integration Hub ETL. It produces the same payload, with a screen for the mapping and a preview.</p>
+</section>
 
-// Execute IRE processing through IdentificationEngine Script Include
-var jsonString = JSON.stringify(irePayload);
-var sourceName = 'CustomServiceGraphConnector';
-var output = sn_cmdb.IdentificationEngine.createOrUpdateCI(sourceName, jsonString);
+<!-- 3. Flow Designer -->
+<section class="content-section" id="flow-designer">
+<h2>Extending reclamation</h2>
+<p>Reclamation already ships as a flow. Extend it at the two places meant for that.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Extension</th><th>What you build</th><th>Example to copy</th></tr></thead><tbody><tr><td>Take back a subscription in a service without an integration</td><td>A subflow that removes the user, called by a custom integration profile</td><td>Jira Reclaim Subscription, Webex Reclaim Subscription</td></tr>
+<tr><td>Uninstall with another tool</td><td>A subflow called instead of the shipped distribution step</td><td>The Client Software Distribution flows</td></tr></tbody></table></div>
+<div class="diagram-block"><div class="diagram-title">What the subflow has to do</div><div class="mermaid">
+graph LR
+  T["Called with&lt;br/&gt;profile and user"] --&gt; A["Call the&lt;br/&gt;provider’s API"]
+  A --&gt; C{"Succeeded?"}
+  C --&gt;|yes| S["Return success"]
+  C --&gt;|no| E["Return an error&lt;br/&gt;message people can act on"]
+  class C key
+</div></div>
+<p>Do not close the candidate or delete the allocation yourself. The parent flow does both, and it also updates the counts on the entitlement. Changing those by hand is the usual reason that allocated rights no longer add up.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">Where you save it matters</div><p>A subflow saved in the *SaaS License Management Integrations* scope is covered by your SAM subscription. In another scope its calls may count as Integration Hub transactions.</p></div>
+</section>
 
-gs.info('IRE Execution Output: ' + output);</code></pre>
-                    </div>
-                </div>
+<!-- 4. Programmatic APIs -->
+<section class="content-section" id="programmatic-apis">
+<h2>Reading results from elsewhere</h2>
+<p>Reconciliation is started from the workspace or by its scheduled job. Reading the outcome from another system is easy, because the results are ordinary tables.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Products that are short, most expensive first</span></div><pre><code class="language-bash">GET /api/now/table/samp_product_result
+  ?sysparm_query=latest=true^ORDERBYDESCtrue_up_cost
+  &amp;sysparm_fields=number,publisher,product,true_up_cost,over_licensed_amount,potential_savings
+  &amp;sysparm_display_value=true
+  &amp;sysparm_limit=50</code></pre></div>
+<p>Always filter on Latest. Give the integration user a read-only role such as <code>sam_user</code>, and not <code>sam_admin</code>. Column names on result tables differ a little between releases, so confirm them in the dictionary of your instance before you build a dashboard on them.</p>
+</section>
 
-                <div class="info-card info-card--important" style="margin-top: 16px;">
-                    <div class="info-card-title">Multi-Source Precedence Rules</div>
-                    <p>
-                        By utilizing the IRE, developers leverage Reconciliation Rules. If Microsoft Intune reports an installation with version <code>15.0</code> and a manual spreadsheet import tries to overwrite it with <code>14.0</code>, the IRE checks Discovery Source precedence rules to protect authoritative data from being corrupted.
-                    </p>
-                </div>
-            </section>
-
-            <!-- 3. Flow Designer -->
-            <section class="content-section" id="flow-designer">
-                <h2>Automating Reclamation via Flow Designer Subflows</h2>
-                <p>
-                    When a Reclamation Candidate (<code>samp_sw_reclamation_candidate</code>) moves to the state <code>Approved for Removal</code>, Flow Designer orchestrates zero-touch client uninstallation. Below is the pattern developers use to connect SAM to client management spokes:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Reclamation Subflow Execution Steps</div>
-                    <div class="mermaid">
-                    graph LR
-                        TRG["Trigger: Candidate State<br/>Changes to Approved for Removal"] --> CHK{"Inspect Target Device OS<br/>Windows vs macOS"}
-                        CHK -->|"Windows / SCCM"| ACT1["Call SCCM Spoke<br/>Invoke Silent MSI Uninstall"]
-                        CHK -->|"macOS / Jamf"| ACT2["Call Jamf Spoke<br/>Trigger App Removal Policy"]
-                        
-                        ACT1 --> VER["Wait for Discovery Scan<br/>Confirm Package Absent"]
-                        ACT2 --> VER
-                        
-                        VER --> REV["Revoke Allocation<br/>Delete/Update alm_entitlement_user"]
-                        REV --> CLS["Update Candidate State<br/>Set to Closed Complete"]
-
-                        classDef trigger fill:#1e1e2f,stroke:#f59e0b,stroke-width:2px,color:#fff
-                        classDef action fill:#1e1e2f,stroke:#3b82f6,stroke-width:2px,color:#fff
-                        classDef finish fill:#1e1e2f,stroke:#10b981,stroke-width:2px,color:#fff
-
-                        class TRG trigger
-                        class CHK,ACT1,ACT2,VER,REV action
-                        class CLS finish
-                    </div>
-                </div>
-
-                <div class="code-block" style="margin-top: 20px;">
-                    <div class="code-header"><span class="code-lang">JavaScript — Allocation Revocation Script Step</span><button class="code-copy">Copy</button></div>
-                    <div class="code-body">
-<pre><code>(function execute(inputs, outputs) {
-    var candidateId = inputs.candidate_sys_id;
-    var grCandidate = new GlideRecord('samp_sw_reclamation_candidate');
-    
-    if (grCandidate.get(candidateId)) {
-        var userSysId = grCandidate.getValue('user');
-        var swModelSysId = grCandidate.getValue('software_model');
-
-        // Locate active user allocation record
-        var grAlloc = new GlideRecord('alm_entitlement_user');
-        grAlloc.addQuery('assigned_to', userSysId);
-        grAlloc.addQuery('license.software_model', swModelSysId);
-        grAlloc.query();
-
-        if (grAlloc.next()) {
-            var licenseSysId = grAlloc.getValue('license');
-            grAlloc.deleteRecord(); // Revoke allocation
-
-            // Decrement allocated_rights counter on parent entitlement
-            var grLic = new GlideRecord('alm_license');
-            if (grLic.get(licenseSysId)) {
-                var currentAllocated = parseInt(grLic.getValue('allocated_rights') || 0, 10);
-                grLic.setValue('allocated_rights', Math.max(0, currentAllocated - 1));
-                grLic.update();
-            }
-
-            outputs.success = true;
-            outputs.status_message = 'Allocation revoked; 1 license right returned to entitlement pool.';
-        } else {
-            outputs.success = true;
-            outputs.status_message = 'No direct user allocation found (unallocated installation reclaimed).';
-        }
-    }
-})(inputs, outputs);</code></pre>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. Programmatic APIs -->
-            <section class="content-section" id="programmatic-apis">
-                <h2>Programmatic SAM Script Includes & APIs</h2>
-                <p>
-                    Developers can trigger reconciliation on demand, query license compliance, and invoke normalization programmatically using internal SAM Pro APIs:
-                </p>
-
-                <div class="code-block">
-                    <div class="code-header"><span class="code-lang">JavaScript — Triggering Reconciliation via Script</span><button class="code-copy">Copy</button></div>
-                    <div class="code-body">
-<pre><code>// Running on-demand reconciliation for a single publisher via background script
-var publisherSysId = '2b735231c61122750033d59bc470a1a5'; // Microsoft core_company sys_id
-var reconRunObj = new sn_samp.SAMPReconciliationRunAPI();
-
-var options = {
-    publisher: publisherSysId,
-    group: '', // Optional specific software group
-    subgroup: '',
-    run_date: gs.nowDateTime()
-};
-
-var runId = reconRunObj.startReconciliation(options);
-gs.info('Initiated On-Demand Reconciliation Job. Run ID: ' + runId);</code></pre>
-                    </div>
-                </div>
-
-                <div class="info-card info-card--tip" style="margin-top: 16px;">
-                    <div class="info-card-title">Querying Reconciliation Results Hierarchy via REST / Table API</div>
-                    <p>
-                        To expose executive SAM compliance metrics and drilldown positions to enterprise BI tools (Power BI, Tableau) or custom ServiceNow executive portal widgets, developers query the <code>samp_product_result</code> and <code>samp_software_model_result</code> endpoints:
-                    </p>
-                    <div class="code-block" style="margin-top: 8px;">
-                        <div class="code-header"><span class="code-lang">REST — High-Level Product Rollup Compliance</span></div>
-                        <pre><code>GET /api/now/table/samp_product_result?sysparm_query=license_position=non_compliant^ORDERBYDESCtrue_up_cost&amp;sysparm_fields=product.name,publisher.name,license_position,rights_owned,rights_required,over_install_count,true_up_cost</code></pre>
-                    </div>
-                    <div class="code-block" style="margin-top: 12px;">
-                        <div class="code-header"><span class="code-lang">REST — Granular Software Model Drilldown</span></div>
-                        <pre><code>GET /api/now/table/samp_software_model_result?sysparm_query=status=non_compliant^ORDERBYDESCtrue_up_cost&amp;sysparm_fields=product_result.number,software_model.display_name,publisher.name,status,unlicensed_installs,true_up_cost</code></pre>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 5. Diagnostic Scripts -->
-            <section class="content-section" id="diagnostic-scripts">
-                <h2>Essential SAM Diagnostic & Maintenance Scripts</h2>
-                <p>
-                    Three indispensable scripts every ServiceNow SAM developer should keep in their diagnostic toolkit:
-                </p>
-
-                <div class="accordion">
-                    <div class="accordion-item open">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Diagnostic 1: Identifying Unnormalized Discovery Models with Installs</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <div class="code-block">
-                                    <pre><code>// Diagnostic: Find unnormalized discovery models sorted by highest install count
-var gr = new GlideAggregate('cmdb_sam_sw_install');
-gr.addNullQuery('discovery_model.software_model');
-gr.addAggregate('COUNT', 'discovery_model');
-gr.orderByAggregate('COUNT', 'discovery_model');
+<!-- 5. Diagnostic Scripts -->
+<section class="content-section" id="diagnostic-scripts">
+<h2>Three checks before every reconciliation</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">1. Installs that no software model covers</span></div><pre><code class="language-javascript">var ga = new GlideAggregate('cmdb_sam_sw_install');
+ga.addNullQuery('discovery_model.software_model');
+ga.addQuery('discovery_model.product_type', 'licensable');
+ga.addAggregate('COUNT');
+ga.groupBy('discovery_model');
+ga.orderByAggregate('COUNT');
+ga.setLimit(20);
+ga.query();
+while (ga.next())
+    gs.info(ga.getAggregate('COUNT') + '  ' + ga.getDisplayValue('discovery_model'));</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">2. Rights still held by people who have left</span></div><pre><code class="language-javascript">var gr = new GlideRecord('alm_entitlement_user');
+gr.addQuery('assigned_to.active', false);
 gr.query();
+gs.info(gr.getRowCount() + ' allocations belong to inactive users');</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">3. Hosts with no core count, which would need zero licences</span></div><pre><code class="language-javascript">var host = new GlideRecord('cmdb_ci_esx_server');
+var q = host.addNullQuery('cpu_core_count');
+q.addOrCondition('cpu_core_count', 0);
+host.query();
+while (host.next())
+    gs.info(host.getDisplayValue() + ' has no core count');</code></pre></div>
+<p>The third is the most important. A server with an empty core count makes you look compliant.</p>
+</section>
 
-while (gr.next()) {
-    var count = gr.getAggregate('COUNT', 'discovery_model');
-    var discModelId = gr.getValue('discovery_model');
-    gs.info('Unmapped Discovery Model: ' + gr.discovery_model.display_name + ' | Installs: ' + count);
-}</code></pre>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+<!-- Page Navigation Footer -->
 
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Diagnostic 2: Detecting Orphaned Software Allocations</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <div class="code-block">
-                                    <pre><code>// Diagnostic: Find allocations assigned to inactive/terminated employees
-var grAlloc = new GlideRecord('alm_entitlement_user');
-grAlloc.addQuery('assigned_to.active', false);
-grAlloc.query();
-
-while (grAlloc.next()) {
-    gs.warn('Orphaned License: ' + grAlloc.license.display_name + 
-            ' held by inactive user: ' + grAlloc.assigned_to.name + 
-            ' (Allocation SysID: ' + grAlloc.getUniqueValue() + ')');
-}</code></pre>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Diagnostic 3: Verifying ESXi Host CPU Cores for Core Licensing</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <div class="code-block">
-                                    <pre><code>// Diagnostic: Identify ESXi hosts with missing or zero CPU core counts
-var grHost = new GlideRecord('cmdb_ci_esx_server');
-grHost.addQuery('cpu_core_count', '<=', 0).addOrCondition('cpu_core_count', 'NULL');
-grHost.query();
-
-while (grHost.next()) {
-    gs.error('Invalid Host CPU Topology: ' + grHost.name + 
-             ' has missing cpu_core_count! Server licensing calculations will fail.');
-}</code></pre>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/sam/remediation" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Remediation &amp; Reclamation</span>
-                </a>
-                <a href="/sam/simulator" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Process Simulator</span>
-                </a>
-            </nav>
-    
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="sam-queries">
+<h2>Queries worth keeping</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Current position for every product</span></div><pre><code class="language-javascript">var r = new GlideRecord('samp_product_result');
+r.addQuery('latest', true);            // without this you count history
+r.orderByDesc('true_up_cost');
+r.setLimit(20);
+r.query();
+while (r.next()) {
+    gs.info([r.getDisplayValue('publisher'), r.getDisplayValue('product'), r.getDisplayValue('status'), r.getDisplayValue('true_up_cost')].join(' | '));
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Which unnormalized models matter most</span></div><pre><code class="language-javascript">var ga = new GlideAggregate('cmdb_sam_sw_install');
+ga.addQuery('discovery_model.normalization_status', 'IN', 'match_not_found,publisher_normalized');
+ga.addAggregate('COUNT');
+ga.groupBy('discovery_model');
+ga.orderByAggregate('COUNT');
+ga.setLimit(25);
+ga.query();
+while (ga.next()) gs.info(ga.getAggregate('COUNT') + '  ' + ga.getDisplayValue('discovery_model'));</code></pre></div>
+<div class="info-card info-card--warning"><div class="info-card-title">Choice values</div><p>Labels and stored values differ. Check <code>normalization_status</code> in <code>sys_choice</code> on your instance before relying on the values above.</p></div>
+</section>

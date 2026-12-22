@@ -1,268 +1,146 @@
-<%- include('../../partials/head', { title: 'Security Incident Response — SecOps | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'secops' }) %>
+<section class="content-section" id="sir-overview">
+<h2>A different kind of incident</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>IT incident</th><th>Security incident</th></tr></thead><tbody><tr><td>Table</td><td><code>incident</code></td><td><code>sn_si_incident</code></td></tr>
+<tr><td>Goal</td><td>Service back quickly</td><td>Attacker out, and evidence kept</td></tr>
+<tr><td>Who can see it</td><td>Most of IT</td><td><strong>Only the security team</strong>, even administrators may not</td></tr>
+<tr><td>First action</td><td>Often a restart</td><td><strong>Never a restart</strong> until evidence is safe. It clears memory</td></tr>
+<tr><td>Priority comes from</td><td>Impact and urgency</td><td>Severity, risk score and the CI</td></tr>
+<tr><td>Ends with</td><td>A resolution</td><td>A review</td></tr></tbody></table></div>
+<p>An agent can raise a security incident from an IT incident with one button, and then stops seeing the details. That is intended.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>How they arrive</th><th></th></tr></thead><tbody><tr><td>SIEM or endpoint alert</td><td>Through an ingestion profile that maps fields and filters</td></tr>
+<tr><td>Reported phishing</td><td>An email, or the button in Outlook</td></tr>
+<tr><td>The catalog</td><td>“I lost my laptop”</td></tr>
+<tr><td>Event Management</td><td>A rule on an alert</td></tr>
+<tr><td>By hand</td><td>An analyst</td></tr></tbody></table></div>
+</section>
 
-<main class="irm-page">
-        <div class="irm-page-layout">
-            <aside class="irm-sidebar">
-                <%- include('../../partials/sidebar-nav', { module: 'secops', moduleLabel: 'SecOps', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-                <div class="sidebar-section toc-section">
-                    <div class="sidebar-label">On This Page</div>
-                    <nav class="sidebar-nav">
-                        <a href="#sir-overview" class="toc-link">SIR Overview</a>
-                        <a href="#lifecycle" class="toc-link">Lifecycle States</a>
-                        <a href="#process-defs" class="toc-link">Process Definitions</a>
-                        <a href="#playbooks" class="toc-link">Playbooks</a>
-                        <a href="#phishing" class="toc-link">Phishing Response</a>
-                        <a href="#workspace" class="toc-link">SIR Workspace</a>
-                        <a href="#pir" class="toc-link">Post-Incident Review</a>
-                    </nav>
-                </div>
-            </aside>
+<section class="content-section" id="lifecycle">
+<h2>The states</h2>
+<div class="diagram-block"><div class="diagram-title">The NIST process</div><div class="mermaid">
+graph LR
+  D["Draft"] --&gt; A["Analysis"] --&gt; C["Contain"] --&gt; E["Eradicate"] --&gt; R["Recover"] --&gt; V["Review"] --&gt; X["Closed"]
+  A --&gt;|false alarm| X
+  class C key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>Ask yourself</th><th>You may leave when</th></tr></thead><tbody><tr><td>Draft</td><td>Is this real enough to look at?</td><td>It has an owner</td></tr>
+<tr><td>Analysis</td><td>What happened, to what, since when?</td><td>You know the scope, or that it is a false alarm</td></tr>
+<tr><td>Contain</td><td>How do we stop it from spreading?</td><td>It cannot get worse</td></tr>
+<tr><td>Eradicate</td><td>How do we get it out completely?</td><td>The way in is closed, not only the malware removed</td></tr>
+<tr><td>Recover</td><td>Is it safe to go back to normal?</td><td>Systems are back and watched</td></tr>
+<tr><td>Review</td><td>What would have stopped this sooner?</td><td>The report is written and the actions have owners</td></tr></tbody></table></div>
+<p>Contain comes before Eradicate for a reason. If you remove one piece of malware while three others are running, you have only told the attacker that you know.</p>
+</section>
 
-            <div class="irm-content">
-                <div class="content-header">
-                    <div class="breadcrumb"><a href="/">Home</a><span class="breadcrumb-sep">›</span><a href="/secops">SecOps</a><span class="breadcrumb-sep">›</span><span>Security Incident Response</span></div>
-                    <h1 class="content-title">Security Incident <span class="gradient-text">Response</span></h1>
-                    <p class="content-subtitle">
-                        SIR provides a structured, automated framework for managing the entire lifecycle of a 
-                        security incident — from detection and analysis to containment, eradication, recovery, 
-                        and post-incident review.
-                    </p>
-                </div>
+<section class="content-section" id="state-values">
+<h2>State values</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>Value</th><th>Move on when</th></tr></thead><tbody><tr><td>Draft</td><td><code>10</code></td><td>It has a description, a category and an owner</td></tr>
+<tr><td>Analysis</td><td><code>16</code></td><td>You know what happened, and how far it goes</td></tr>
+<tr><td>Contain</td><td><code>18</code></td><td>It cannot spread</td></tr>
+<tr><td>Eradicate</td><td><code>19</code></td><td>The cause is gone</td></tr>
+<tr><td>Recover</td><td><code>20</code></td><td>Systems are back and watched</td></tr>
+<tr><td>Review</td><td><code>100</code></td><td>The review is complete</td></tr>
+<tr><td>Closed</td><td><code>3</code></td><td>Everything is recorded</td></tr>
+<tr><td>Cancelled</td><td><code>7</code></td><td>It was not a security incident</td></tr></tbody></table></div>
+<p>The numbers do not increase in order, so never use “greater than” on this field. In reports, filter on a list of states or on <code>active</code>.</p>
+</section>
 
-                <section class="content-section" id="sir-overview">
-                    <h2>SIR Overview</h2>
-                    <p>
-                        <strong>Security Incident Response (SIR)</strong> is the core SecOps application for managing 
-                        security threats. Unlike standard ITSM incidents, SIR incidents are purpose-built for 
-                        security workflows — they support threat intelligence enrichment, attack categorization, 
-                        containment actions, and multi-team collaboration.
-                    </p>
-                    <p>Key capabilities include:</p>
-                    <ul>
-                        <li><strong>Automated alert ingestion</strong> from SIEM, EDR, and detection tools</li>
-                        <li><strong>Business impact prioritization</strong> using CMDB service mapping</li>
-                        <li><strong>Playbook-driven response</strong> with guided task sequences</li>
-                        <li><strong>Observable tracking</strong> — IPs, domains, file hashes linked to incidents</li>
-                        <li><strong>MITRE ATT&CK mapping</strong> for technique classification</li>
-                        <li><strong>SLA management</strong> for response time commitments</li>
-                    </ul>
-                </section>
+<section class="content-section" id="process-defs">
+<h2>Choosing a process</h2>
+<p>A process definition says which states exist and which moves are allowed. Two ship with the product, both with the NIST states above.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Process</th><th>Moves</th><th>Suits</th></tr></thead><tbody><tr><td><strong>NIST Stateful</strong>, the default</td><td>One step forward at a time. Assigning the incident moves it from Draft to Analysis</td><td>A team that has to show each step to an auditor</td></tr>
+<tr><td><strong>NIST Open</strong></td><td>Any state to any other, forwards or back</td><td>A team that has to move quickly and knows what it is doing</td></tr></tbody></table></div>
+<p>You can define your own, for example with the SANS phases: identification, containment, eradication, recovery, lessons learned.</p>
+<p>Real attacks go backwards. You find another infected host in Recover, and are back in Analysis. If you choose Stateful, agree what people should do then.</p>
+<p>Choose once. Changing it later leaves old records in states that no longer exist.</p>
+</section>
 
-                <section class="content-section" id="lifecycle">
-                    <h2>Lifecycle States</h2>
-                    <p>
-                        Security incidents follow a structured state model based on industry frameworks (NIST, SANS). 
-                        The progression through states is controlled by <strong>Process Definitions</strong>.
-                    </p>
+<section class="content-section" id="who-can-see">
+<h2>Who can see a security incident</h2>
+<p>Security incidents are deliberately separate from ITSM incidents. An <code>itil</code> user cannot open one, and by default neither can an admin without a security role.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Role</th><th>Access</th></tr></thead><tbody><tr><td><code>sn_si.basic</code></td><td>Works on records assigned to their team</td></tr>
+<tr><td><code>sn_si.analyst</code></td><td>Full working access</td></tr>
+<tr><td><code>sn_si.manager</code></td><td>Also manages the process</td></tr>
+<tr><td><code>sn_si.admin</code></td><td>Configuration</td></tr>
+<tr><td><code>sn_si.external</code></td><td>Response tasks for people outside the security team</td></tr>
+<tr><td><code>sn_si.read</code></td><td>Read only</td></tr></tbody></table></div>
+<p>When IT has to help, assign them a <strong>response task</strong> (<code>sn_si_task</code>) and not the incident. They see what to do, and not why. For insider cases, restrict the record with a security tag or a named list of readers.</p>
+</section>
 
-                    <div class="diagram-block">
-                        <div class="diagram-title">SIR Lifecycle (NIST Model)</div>
-                        <div class="flow-container">
-                            <div class="flow-step">
-                                <span class="flow-step-num">01</span>
-                                <span class="flow-step-label">Draft</span>
-                                <span class="flow-step-desc">Alert received, incident created</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-num">02</span>
-                                <span class="flow-step-label">Analysis</span>
-                                <span class="flow-step-desc">Triage, scoping, threat assessment</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-num">03</span>
-                                <span class="flow-step-label">Contain</span>
-                                <span class="flow-step-desc">Isolate threat, stop spreading</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-num">04</span>
-                                <span class="flow-step-label">Eradicate</span>
-                                <span class="flow-step-desc">Remove malware, close vectors</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-num">05</span>
-                                <span class="flow-step-label">Recover</span>
-                                <span class="flow-step-desc">Restore systems, validate</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-num">06</span>
-                                <span class="flow-step-label">Review</span>
-                                <span class="flow-step-desc">PIR, lessons learned</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-num">07</span>
-                                <span class="flow-step-label">Closed</span>
-                                <span class="flow-step-desc">Incident resolved</span>
-                            </div>
-                        </div>
-                    </div>
+<section class="content-section" id="playbooks">
+<h2>Playbooks</h2>
+<p>A playbook is a prepared answer to a common kind of incident. Some steps are done by a person, and some by a flow. It appears next to the incident in the workspace, and each step leaves a record.</p>
+<h3>Three to begin with</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Step</th><th>Phishing</th><th>Malware on a laptop</th><th>Lost or stolen device</th></tr></thead><tbody><tr><td>1</td><td>Take the sender, links and attachments as observables</td><td>Isolate the device</td><td>Confirm with the person what was on it</td></tr>
+<tr><td>2</td><td>Look them up</td><td>Collect evidence before cleaning</td><td>Lock and wipe it remotely</td></tr>
+<tr><td>3</td><td>Find everyone who received it</td><td>Look the file up</td><td>End all sessions and reset the password</td></tr>
+<tr><td>4</td><td>Delete it from mailboxes</td><td>Search for the same file elsewhere</td><td>Check for sign-ins after the loss</td></tr>
+<tr><td>5</td><td>Find who clicked</td><td>Find how it got in</td><td>Mark the asset as missing in HAM</td></tr>
+<tr><td>6</td><td>Reset their passwords and end sessions</td><td>Rebuild, do not only clean</td><td>Decide whether data was exposed</td></tr>
+<tr><td>7</td><td>Block the domain</td><td>Close the way in</td><td>Tell legal, if it was</td></tr></tbody></table></div>
+<h3>For ransomware, agree these beforehand</h3>
+<ul><li>Who may disconnect a data centre at three in the morning?</li><li>Who decides about paying, and which lawyer do you call?</li><li>Are the backups out of the attacker’s reach? When was one last restored?</li><li>How do you talk to each other if email and chat are down?</li></ul>
+<p>Those are not steps in a tool. Write the answers on paper, and practise once a year.</p>
+<p>Playbooks are built in Workflow Studio. Copy a shipped one, remove the steps you will never do, and add the names of your teams.</p>
+</section>
 
-                    <h3>State Details</h3>
-                    <ul>
-                        <li><strong>Draft:</strong> Incident created (manually or via alert ingestion). Basic details captured — source, category, affected CIs.</li>
-                        <li><strong>Analysis:</strong> Analyst triages the incident, assesses severity, enriches with threat intel, links observables, and determines scope of impact.</li>
-                        <li><strong>Contain:</strong> Active containment measures — isolating hosts, blocking IPs, disabling compromised accounts. Goal: stop the threat from spreading.</li>
-                        <li><strong>Eradicate:</strong> Remove the root cause — malware removal, patching exploited vulnerabilities, closing attack vectors.</li>
-                        <li><strong>Recover:</strong> Restore affected systems to normal operation. Validate that the threat has been fully eliminated. Monitor for recurrence.</li>
-                        <li><strong>Review:</strong> Post-incident review. Document timeline, actions taken, impact, and generate lessons learned / knowledge articles.</li>
-                        <li><strong>Closed:</strong> Incident fully resolved and documented.</li>
-                    </ul>
-                </section>
+<section class="content-section" id="phishing">
+<h2>Reported phishing</h2>
+<div class="diagram-block"><div class="diagram-title">One email, many reports</div><div class="mermaid">
+graph LR
+  U["People report it"] --&gt; P["Parsed: sender,&lt;br/&gt;links, headers, files"] --&gt; Q{"Same as an&lt;br/&gt;open one?"}
+  Q --&gt;|yes| CH["Child of that incident"]
+  Q --&gt;|no| N["New security incident"]
+  N --&gt; L["Lookups"] --&gt; S["Search mailboxes"] --&gt; D["Delete it for everyone"]
+  class Q key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Feature</th><th>Why it matters</th></tr></thead><tbody><tr><td>Ways to report</td><td>Forward as an attachment, a button in Outlook, or upload an <code>.eml</code> file. Plain forwarding loses the headers</td></tr>
+<tr><td>Aggregation</td><td>Two hundred people report the same campaign, and you work on <strong>one</strong> incident</td></tr>
+<tr><td>Headers</td><td>Shown on the incident, so you do not need another tool</td></tr>
+<tr><td>The original email</td><td>Kept in its own table, separate from the incident</td></tr>
+<tr><td>Allow list</td><td>Your own training campaigns and newsletters do not open incidents</td></tr></tbody></table></div>
+<p>Thank people who report, including those who were wrong. The next report depends on it.</p>
+</section>
 
-                <section class="content-section" id="process-defs">
-                    <h2>Process Definitions</h2>
-                    <p>
-                        Process Definitions control <em>how</em> an incident moves through states. ServiceNow 
-                        provides three built-in models:
-                    </p>
-                    <div class="tabs-container">
-                        <div class="tabs-header">
-                            <button class="tab-btn active" data-tab="tab-nist-stateful">NIST Stateful</button>
-                            <button class="tab-btn" data-tab="tab-nist-open">NIST Open</button>
-                            <button class="tab-btn" data-tab="tab-sans">SANS</button>
-                        </div>
-                        <div class="tab-panel active" id="tab-nist-stateful">
-                            <h3>NIST Stateful (Default)</h3>
-                            <p>
-                                The strictest model. Incidents must progress through stages <strong>sequentially</strong> 
-                                — you cannot skip from Analysis directly to Recover. This ensures every phase is 
-                                properly executed and documented.
-                            </p>
-                            <p><strong>Best for:</strong> Organizations requiring strict compliance and audit trails (financial, healthcare, government).</p>
-                        </div>
-                        <div class="tab-panel" id="tab-nist-open">
-                            <h3>NIST Open</h3>
-                            <p>
-                                Allows analysts to move <strong>more freely between stages</strong>. You can go from 
-                                Analysis back to Draft, or jump from Contain to Review if the situation warrants it. 
-                                More flexible but less auditable.
-                            </p>
-                            <p><strong>Best for:</strong> Mature SOC teams that need operational agility.</p>
-                        </div>
-                        <div class="tab-panel" id="tab-sans">
-                            <h3>SANS</h3>
-                            <p>
-                                Similar to NIST Stateful — enforces <strong>strict sequential progression</strong> 
-                                but uses SANS-specific terminology and stage definitions. The SANS model 
-                                uses phases like Preparation, Identification, Containment, Eradication, Recovery, 
-                                and Lessons Learned.
-                            </p>
-                            <p><strong>Best for:</strong> Organizations that follow the SANS incident handling methodology.</p>
-                        </div>
-                    </div>
-                </section>
+<section class="content-section" id="workspace">
+<h2>The workspace</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Area</th><th>Use it for</th></tr></thead><tbody><tr><td>Lists and landing page</td><td>What is new, what is mine, what is close to its limit</td></tr>
+<tr><td>Overview</td><td>Summary, risk score, affected people and devices</td></tr>
+<tr><td>Playbook</td><td>The next step</td></tr>
+<tr><td>Investigation</td><td>Observables, lookups, related incidents, MITRE techniques</td></tr>
+<tr><td>Response tasks</td><td>What you asked other teams to do</td></tr>
+<tr><td>Activity</td><td>Everything that happened, in order. This becomes your evidence</td></tr></tbody></table></div>
+<p>Write work notes as if a lawyer will read them. “Disabled account at 10:19 on the advice of J. Smith” is useful. “Fixed” is not.</p>
+</section>
 
-                <section class="content-section" id="playbooks">
-                    <h2>Playbooks</h2>
-                    <p>
-                        <strong>Playbooks</strong> provide task-oriented, visual guides for incident response. 
-                        They ensure analysts follow consistent, repeatable steps for different types of incidents.
-                    </p>
-                    <h3>How Playbooks Work</h3>
-                    <ul>
-                        <li><strong>Trigger:</strong> Playbooks can be auto-triggered based on incident category, 
-                        or manually added by an analyst</li>
-                        <li><strong>Task generation:</strong> Each playbook step creates a task that can be manual 
-                        (human action) or automated (Flow Designer action)</li>
-                        <li><strong>Visual rendering:</strong> Displayed in the SIR Workspace as an interactive 
-                        process flow that analysts can follow step-by-step</li>
-                        <li><strong>Creation tools:</strong> Built using <strong>Process Automation Designer (PAD)</strong> 
-                        or <strong>Flow Designer</strong></li>
-                    </ul>
-                    <h3>Common Playbook Types</h3>
-                    <div class="accordion">
-                        <div class="accordion-item open">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">Phishing Response Playbook</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p>1. Extract email headers and embedded URLs<br>2. Check URLs against threat intelligence feeds<br>3. Identify all recipients of the phishing email<br>4. Search mailboxes for similar emails<br>5. Block sender domain/IP on email gateway<br>6. Notify affected users<br>7. Reset credentials for users who clicked links<br>8. Document findings and close</p>
-                            </div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">Malware Response Playbook</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p>1. Isolate affected endpoint from network<br>2. Capture forensic image of affected system<br>3. Extract and submit file hashes to threat intel<br>4. Identify lateral movement indicators<br>5. Scan for related IoCs across all endpoints<br>6. Remove malware and restore from clean backup<br>7. Update endpoint protection signatures<br>8. Post-incident review and PIR</p>
-                            </div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">Ransomware Response Playbook</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p>1. Isolate affected systems immediately<br>2. Determine ransomware variant and encryption method<br>3. Assess scope — which systems and data are affected<br>4. Notify legal, executive leadership, and PR teams<br>5. Evaluate backup integrity and recovery options<br>6. Coordinate with law enforcement if required<br>7. Begin recovery from clean backups<br>8. Implement additional controls to prevent recurrence</p>
-                            </div></div>
-                        </div>
-                    </div>
-                </section>
+<section class="content-section" id="pir">
+<h2>Post incident review</h2>
+<p>When an incident reaches <strong>Review</strong>, the review section opens. It has two parts.</p>
+<div class="feature-grid">
+<div class="feature-card"><h4>Assessments</h4>
+<p>Questionnaires sent to the people involved. Rules in <code>sn_si_pir_condition</code> choose who is asked, depending on the incident. An analyst can also ask more people.</p>
+</div>
+<div class="feature-card"><h4>Report</h4>
+<p>Built from the incident’s own history: timeline, tasks, affected CIs and users, and the answers from the assessments. You choose the template and preview it before saving.</p>
+</div>
+</div>
+<p>Finish with something that changes: a problem record, a change, a new playbook step or a detection rule. Link it to the incident, so the next analyst can see what was learned.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">Link to risk</div><p>If the same type of incident keeps coming back, record a risk event in IRM and connect it to the risk it belongs to. That puts the pattern in front of people with a budget.</p></div>
+</section>
 
-                <section class="content-section" id="phishing">
-                    <h2>Phishing Response</h2>
-                    <p>
-                        SecOps includes a specialized <strong>Phishing Response</strong> capability that automates 
-                        much of the phishing investigation workflow:
-                    </p>
-                    <ul>
-                        <li><strong>Email parsing:</strong> Automatically extracts headers, URLs, attachments, and sender information</li>
-                        <li><strong>URL detonation:</strong> Submits suspicious URLs to sandbox environments for analysis</li>
-                        <li><strong>Recipient identification:</strong> Queries email systems to find all users who received the phishing email</li>
-                        <li><strong>Bulk actions:</strong> Delete phishing emails from all mailboxes, reset passwords for affected users</li>
-                        <li><strong>User reporting:</strong> Integration with email clients for one-click phishing report buttons</li>
-                    </ul>
-                </section>
-
-                <section class="content-section" id="workspace">
-                    <h2>SIR Workspace</h2>
-                    <p>
-                        The <strong>SIR Workspace</strong> is the analyst's primary interface. It provides a unified 
-                        view of all active incidents with context-rich details:
-                    </p>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead><tr><th>Component</th><th>Purpose</th></tr></thead>
-                            <tbody>
-                                <tr><td><strong>Incident Queue</strong></td><td>Prioritized list of open incidents with severity indicators and SLA countdown</td></tr>
-                                <tr><td><strong>Incident Detail</strong></td><td>Full incident record with tabs for observables, affected CIs, tasks, timeline</td></tr>
-                                <tr><td><strong>Playbook Panel</strong></td><td>Visual playbook execution with interactive task completion</td></tr>
-                                <tr><td><strong>Observable Panel</strong></td><td>All associated IoCs with enrichment status and threat scores</td></tr>
-                                <tr><td><strong>MITRE Panel</strong></td><td>ATT&CK technique mapping visualization for the current incident</td></tr>
-                                <tr><td><strong>Activity Stream</strong></td><td>Real-time timeline of all actions, notes, and state changes</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section class="content-section" id="pir">
-                    <h2>Post-Incident Review (PIR)</h2>
-                    <p>
-                        When an incident reaches the Review state, a <strong>Post-Incident Review</strong> is created 
-                        in the <code>sn_si_write_up</code> table. PIRs capture:
-                    </p>
-                    <ul>
-                        <li>Complete incident timeline with all actions taken</li>
-                        <li>Root cause analysis</li>
-                        <li>Impact assessment — what was compromised, data affected, business disruption</li>
-                        <li>Lessons learned and improvement recommendations</li>
-                        <li>Knowledge article generation for the SOC knowledge base</li>
-                    </ul>
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">Integration with IRM</div>
-                        <p>
-                            Security incidents can be linked to IRM risk records. A pattern of recurring incidents 
-                            may indicate a systemic risk that needs to be formally assessed through the IRM risk 
-                            lifecycle. This cross-module integration is a key value of the Now Platform.
-                        </p>
-                    </div>
-                </section>
-
-                <nav class="page-nav">
-                    <a href="/secops/data-model" class="page-nav-link"><span class="page-nav-label">← Previous</span><span class="page-nav-title">Data Model & Key Tables</span></a>
-                    <a href="/secops/vulnerability-response" class="page-nav-link page-nav-link--next"><span class="page-nav-label">Next →</span><span class="page-nav-title">Vulnerability Response</span></a>
-                </nav>
-            </div>
-        </div>
-    </main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="sir-tables">
+<h2>Records around a security incident</h2>
+<div class="diagram-block"><div class="diagram-title">What hangs off sn_si_incident</div><div class="mermaid">
+graph TD
+    S["sn_si_incident"] --&gt; T["sn_si_task"]
+    S --&gt; O["sn_ti_m2m_task_observable"] --&gt; OB["sn_ti_observable"]
+    S --&gt; CI["task_ci&lt;br/&gt;(affected CIs)"]
+    S --&gt; U["sn_si_m2m_task_affected_user"]
+    S --&gt; EN["sn_si_m2m_incident_enrichment"]
+    S --&gt; EM["sn_si_m2m_incident_email_search"]
+    S -.-&gt; INC["incident"]
+    S -.-&gt; CHG["change_request"]
+    CAP["sn_sec_cmn_capability_execution"] -.-&gt;|isolate, block, search| S
+    class S key
+</div></div>
+<p>Affected CIs use the same <code>task_ci</code> table as every other task. There is no separate security table for them.</p>
+</section>

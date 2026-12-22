@@ -1,0 +1,94 @@
+<section class="content-section" id="picture">
+<h2>Four ways data gets in and out</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Route</th><th>Good for</th><th>Watch out for</th></tr></thead><tbody><tr><td>Import sets</td><td>Files and scheduled loads</td><td>Matching existing records</td></tr>
+<tr><td>REST and SOAP</td><td>Systems talking in real time</td><td>Authentication and rate limits</td></tr>
+<tr><td>Integration Hub spokes</td><td>Common products, without code</td><td>Licensing by transaction</td></tr>
+<tr><td>Email</td><td>People who will never log in</td><td>Spoofing and loops</td></tr></tbody></table></div>
+<p>Whatever the route, decide first which system is the <strong>source of truth</strong> for each field. Most integration trouble comes from two systems both believing they own the same one.</p>
+</section>
+
+<section class="content-section" id="import-sets">
+<h2>Import sets, step by step</h2>
+<div class="diagram-block"><div class="diagram-title">From file to table</div><div class="mermaid">
+graph LR
+    A["Data source&lt;br/&gt;(sys_data_source)"] --&gt; B["Import set&lt;br/&gt;(sys_import_set)"]
+    B --&gt; C["Staging rows&lt;br/&gt;(sys_import_set_row)"]
+    C --&gt; D["Transform map&lt;br/&gt;(sys_transform_map)"]
+    D --&gt; E["Target table"]
+    class D key
+</div></div>
+<ol><li>The <strong>data source</strong> says where to read from: a file, a database, LDAP, or a REST call.</li><li>Rows land in a <strong>staging table</strong>. It extends <code>sys_import_set_row</code> and holds raw text.</li><li>A <strong>transform map</strong> copies staging columns to target columns through <code>sys_transform_entry</code> rows.</li><li>Each staging row records whether it was inserted, updated, ignored or failed.</li></ol>
+<h3>Coalesce decides everything</h3>
+<p>Mark one or more field maps as <strong>coalesce</strong> and they become the match key. If a target record has the same values it is updated, otherwise a new one is inserted.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Coalesce fields</th><th>Result</th></tr></thead><tbody><tr><td>None</td><td>Every row is inserted, every time. Run it twice and you have duplicates.</td></tr>
+<tr><td>One</td><td>Match on that field.</td></tr>
+<tr><td>Several</td><td>All of them must match.</td></tr></tbody></table></div>
+<div class="info-card info-card--warning"><div class="info-card-title">Empty coalesce values</div><p>By default a row with an empty key inserts a new record. Skip such rows in an onBefore script, or tick the option to ignore them.</p></div>
+<h3>Transform scripts</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Event</th><th>Runs</th><th>Typical use</th></tr></thead><tbody><tr><td>onStart</td><td>Once, before any row</td><td>Load lookups into memory</td></tr>
+<tr><td>onBefore</td><td>Before each row</td><td>Clean values, or set <code>ignore = true</code></td></tr>
+<tr><td>onAfter</td><td>After each row</td><td>Create related records</td></tr>
+<tr><td>onComplete</td><td>Once, at the end</td><td>Deactivate records missing from the file, send a summary</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">onBefore: skip bad rows and tidy the serial number</span></div><pre><code class="language-javascript">(function runTransformScript(source, map, log, target) {
+    var serial = (source.u_serial + '').trim().toUpperCase();
+    if (!serial || serial === 'N/A') {
+        log.warn('Row ' + source.sys_import_row + ' has no serial number');
+        ignore = true;
+        return;
+    }
+    source.u_serial = serial;
+})(source, map, log, target);</code></pre></div>
+<div class="info-card info-card--important"><div class="info-card-title">Not for CIs</div><p>Load configuration items through a Service Graph connector or an ETL transform map that uses Identification and Reconciliation. A plain transform map skips duplicate checks.</p></div>
+</section>
+
+<section class="content-section" id="inbound-rest">
+<h2>Letting other systems call you</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Option</th><th>Use it when</th></tr></thead><tbody><tr><td>Table API, <code>/api/now/table/{table}</code></td><td>Simple reads and writes on one table</td></tr>
+<tr><td>Import Set API, <code>/api/now/import/{staging}</code></td><td>Incoming data needs mapping or cleaning</td></tr>
+<tr><td>Scripted REST API</td><td>You want your own contract, several tables at once, or checks</td></tr>
+<tr><td>Product APIs, such as Change or CMDB</td><td>One exists. They run the right logic for you</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">A scripted REST resource (sys_ws_operation)</span></div><pre><code class="language-javascript">(function process(request, response) {
+    var body = request.body.data;
+    if (!body || !body.summary) {
+        response.setError(new sn_ws_err.BadRequestError('summary is required'));
+        return;
+    }
+    var inc = new GlideRecordSecure('incident');
+    inc.initialize();
+    inc.setValue('short_description', body.summary);
+    inc.setValue('correlation_id', body.external_id || '');
+    var id = inc.insert();
+    if (!id) {
+        response.setError(new sn_ws_err.ServiceError());
+        return;
+    }
+    response.setStatus(201);
+    response.setBody({ number: inc.getValue('number'), sys_id: id });
+})(request, response);</code></pre></div>
+<ul><li>Give each integration its own user, with <strong>Web service access only</strong> ticked and the smallest role that works.</li><li>Prefer OAuth to a stored password.</li><li>Keep <code>sysparm_limit</code> and <code>sysparm_fields</code> in every Table API call. Asking for whole records is the usual cause of slow integrations.</li><li>Store the other system’s id in <code>correlation_id</code>, so retries update the same record.</li></ul>
+</section>
+
+<section class="content-section" id="outbound-rest">
+<h2>Calling other systems</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Outbound call with RESTMessageV2</span></div><pre><code class="language-javascript">var rm = new sn_ws.RESTMessageV2('Status Page', 'create_notice');
+rm.setStringParameterNoEscape('summary', current.getValue('short_description'));
+rm.setHttpTimeout(10000);
+var res = rm.execute();
+if (res.getStatusCode() !== 201) {
+    gs.error('Status page said ' + res.getStatusCode() + ': ' + res.getBody());
+}</code></pre></div>
+<p>Call it from an async rule or a flow, never from a before rule. The person saving the form should not wait for somebody else’s server. If the target is inside your network, route the call through a <strong>MID Server</strong>.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">Keep secrets out of scripts</div><p>Put credentials in a connection and credential alias, and settings that differ per instance in <code>sys_properties</code>.</p></div>
+</section>
+
+<section class="content-section" id="email">
+<h2>Notifications and inbound email</h2>
+<p>A notification (<code>sysevent_email_action</code>) needs three things: when to send, who to send to, and what it says. If one does not arrive, check in this order:</p>
+<ol><li>Did the condition match, or was the event queued in <code>sysevent</code>?</li><li>Is there a row in <code>sys_email</code>? Its type says whether it was sent, ignored or failed.</li><li>Is the recipient active, with an address and notifications switched on?</li><li>Is “Send to event creator” off, and are you the one who made the change?</li></ol>
+<p>For incoming mail, inbound actions (<code>sysevent_in_email_action</code>) run in order. A reply is matched to its record by the watermark, then by the number in the subject. The default actions handle new incidents and replies, so read those before you write your own.</p>
+</section>
+
+<section class="content-section" id="integration-checklist">
+<h2>Before you go live</h2>
+<ol><li>Agree who owns each field, and what happens when both sides change it.</li><li>Make every write safe to repeat.</li><li>Decide what happens when the other side is down: retry, queue or alert.</li><li>Log enough to answer “did you get my record?” without a debugger.</li><li>Test with production volumes in a lower environment.</li></ol>
+</section>

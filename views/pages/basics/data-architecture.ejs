@@ -1,290 +1,120 @@
-<%- include('../../partials/head', { title: 'Tables, Records & Sys IDs — Basics | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'basics' }) %>
+<!-- Section 1: Spreadsheet Analogy -->
+<section class="content-section" id="spreadsheet-analogy">
+<h2>Start from a spreadsheet</h2>
+<p>If you have used a spreadsheet, you know the main idea already.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Spreadsheet</th><th>ServiceNow</th><th>Example</th></tr></thead><tbody><tr><td>A sheet</td><td>A <strong>table</strong></td><td><code>incident</code></td></tr>
+<tr><td>A row</td><td>A <strong>record</strong></td><td><code>INC0010482</code></td></tr>
+<tr><td>A column</td><td>A <strong>field</strong></td><td><code>short_description</code></td></tr>
+<tr><td>The heading of a column</td><td>The field’s <strong>label</strong></td><td>Short description</td></tr>
+<tr><td>Data validation</td><td>The field’s <strong>type</strong> and choices</td><td>State is one of six values</td></tr>
+<tr><td>A lookup to another sheet</td><td>A <strong>reference</strong> field</td><td>Caller points to a person</td></tr></tbody></table></div>
+<p>The differences are what make it a database: every row has a permanent id, access is checked for each row and field, changes are recorded, and thousands of people can work in it at the same time.</p>
+<p>A table has a <strong>label</strong> for people (Incident) and a <strong>name</strong> for the system (<code>incident</code>). This guide shows names in a code font, because that is what you type.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'basics', moduleLabel: 'Basics', activePage: typeof activePage !== 'undefined' ? activePage : 'data-architecture' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#spreadsheet-analogy" class="toc-link">The Spreadsheet Analogy</a>
-                    <a href="#what-is-sysid" class="toc-link">What is a sys_id?</a>
-                    <a href="#task-inheritance" class="toc-link">The Mother Table (`task`)</a>
-                    <a href="#data-types" class="toc-link">Dictionary &amp; Field Types</a>
-                    <a href="#dot-walking" class="toc-link">Reference Fields &amp; Dot-Walking</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: What is a sys_id? -->
+<section class="content-section" id="what-is-sysid">
+<h2>The sys_id</h2>
+<p>Every record has a <code>sys_id</code>: 32 characters that are unique and never change.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Example</span></div><pre><code class="language-bash">9d385017c611228701d22104cc95c371</code></pre></div>
+<p>When a form shows “Caller: Beth Anglin”, the database holds her sys_id and looks up the name to show it. If Beth marries and changes her name, every old incident is right immediately. If two people are called Beth Anglin, nothing gets mixed up.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Good to know</th><th></th></tr></thead><tbody><tr><td>Copy it</td><td>Open the form’s menu (three lines, or right-click the header) and choose <strong>Copy sys_id</strong></td></tr>
+<tr><td>It is the same everywhere</td><td>A record moved to another instance by update set or XML keeps its sys_id</td></tr>
+<tr><td>Do not put it in scripts</td><td>A sys_id in code means nothing to the next reader. Use a system property or a name</td></tr></tbody></table></div>
+<p>Every table also has <code>sys_created_on</code>, <code>sys_created_by</code>, <code>sys_updated_on</code>, <code>sys_updated_by</code> and <code>sys_mod_count</code>, so you can always see who touched a record last.</p>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/basics">Basics</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Tables, Records &amp; Sys IDs</span>
-                </div>
-                <h1 class="content-title">Data Architecture 101: <span class="gradient-text">Tables, Records &amp; Sys IDs</span></h1>
-                <p class="content-subtitle">
-                    Understand how ServiceNow stores and connects data — the spreadsheet analogy, the universal 32-character sys_id, 
-                    the foundational task inheritance tree, and relational dot-walking.
-                </p>
-            </div>
+<!-- Section 3: The Mother of All Tables (task) -->
+<section class="content-section" id="task-inheritance">
+<h2>Tables that extend tables</h2>
+<p>A table can <strong>extend</strong> another and get all its fields. The most important parent is <code>task</code>.</p>
+<div class="diagram-block"><div class="diagram-title">Everything that is work</div><div class="mermaid">
+graph TD
+  T["task&lt;br/&gt;number, state, priority,&lt;br/&gt;assigned to, short description"]
+  T --&gt; I["incident&lt;br/&gt;+ caller, category"]
+  T --&gt; P["problem&lt;br/&gt;+ workaround, cause"]
+  T --&gt; C["change_request&lt;br/&gt;+ type, risk, dates"]
+  T --&gt; R["sc_req_item&lt;br/&gt;+ item, quantity, price"]
+  T --&gt; S["sn_si_incident&lt;br/&gt;+ risk score"]
+  class T key
+</div></div>
+<p>This is why every kind of work has a number, an owner and a state, and why one approval engine and one list of “my work” serve them all. When you create your own kind of ticket, extend <code>task</code> and you get the same without building it.</p>
+<p>The other big family is the CMDB. <code>cmdb_ci</code> has several hundred descendants, from <code>cmdb_ci_server</code> to <code>cmdb_ci_business_app</code>. You can see any table’s parents and children in the <a href="/tables">table index</a>.</p>
+</section>
 
-            <!-- Section 1: Spreadsheet Analogy -->
-            <section class="content-section" id="spreadsheet-analogy">
-                <h2>The Spreadsheet Analogy on Enterprise Steroids</h2>
-                <p>
-                    If you know how to use Microsoft Excel or Google Sheets, you already understand <strong>80% of ServiceNow's data model</strong>. 
-                    Let's map traditional spreadsheet concepts to ServiceNow terminology:
-                </p>
+<section class="content-section" id="how-inheritance-works">
+<h2>What inheritance means in practice</h2>
+<p>A child table has all of its parent’s columns plus its own. A record in <code>incident</code> is also a record in <code>task</code>, with the same <code>sys_id</code>. The column <code>sys_class_name</code> says which child it really belongs to.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>If you query</th><th>You get</th></tr></thead><tbody><tr><td><code>task</code></td><td>Every kind of work, including custom ones. Only task columns are available.</td></tr>
+<tr><td><code>incident</code></td><td>Incidents only, with both task and incident columns.</td></tr>
+<tr><td><code>cmdb_ci_server</code></td><td>Linux, Windows and every other server class beneath it.</td></tr></tbody></table></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Same record, two views</span></div><pre><code class="language-javascript">var t = new GlideRecord('task');
+t.addQuery('assigned_to', gs.getUserID());
+t.addActiveQuery();
+t.query();
+while (t.next()) {
+    gs.info(t.getValue('number') + ' is really a ' + t.getValue('sys_class_name'));
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Excel Tab = ServiceNow Table</h4>
-                        </div>
-                        <p>
-                            A container storing a specific category of information. For example, the <code>sys_user</code> table stores people, 
-                            the <code>cmdb_ci</code> table stores hardware/servers, and the <code>incident</code> table stores technical disruptions.
-                        </p>
-                    </div>
+    // Need a column that only the child has? Load the child record.
+    var full = new GlideRecord(t.getValue('sys_class_name'));
+    if (full.get(t.getUniqueValue())) gs.info(full.getDisplayValue());
+}</code></pre></div>
+<div class="info-card info-card--warning"><div class="info-card-title">Rules run on children too</div><p>A business rule on <code>task</code> fires for incidents, changes, catalog tasks and everything else. Put it on the child table unless you really mean all work.</p></div>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Column Header = Field (Dictionary Element)</h4>
-                        </div>
-                        <p>
-                            An attribute defined on a table (e.g. <code>short_description</code>, <code>caller_id</code>, <code>priority</code>, <code>state</code>). 
-                            Each field has a defined data type such as String, Integer, Choice, or Reference.
-                        </p>
-                    </div>
+<section class="content-section" id="designing-a-table">
+<h2>Before you create a table</h2>
+<ol><li><strong>Does one already exist?</strong> Search the <a href="/tables">table index</a> and your instance first.</li><li><strong>Is it work?</strong> If someone will be assigned to it and it has a start and an end, extend <code>task</code>. Your licence may limit how many task extensions you can make.</li><li><strong>Is it a thing you manage?</strong> Then it may belong in the CMDB under <code>cmdb_ci</code>.</li><li><strong>Which scope owns it?</strong> Create it in the right application. Moving a table later is painful.</li><li><strong>What is the display value?</strong> Exactly one column should be marked as display. It is what every reference to the table shows.</li><li><strong>Who may see it?</strong> Let the platform create the default access controls and a role, then tighten them.</li></ol>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Row = Record</h4>
-                        </div>
-                        <p>
-                            A single row representing one specific ticket, user, or server. For example, incident <code>INC0010482</code> 
-                            is one record in the <code>incident</code> table.
-                        </p>
-                    </div>
-                </div>
+<section class="content-section" id="field-behaviour">
+<h2>Where a field’s behaviour comes from</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>You want to</th><th>Use</th><th>Stored in</th></tr></thead><tbody><tr><td>Change type, length or default for every table</td><td>Dictionary entry</td><td><code>sys_dictionary</code></td></tr>
+<tr><td>Change it for one child table only</td><td>Dictionary override</td><td><code>sys_dictionary_override</code></td></tr>
+<tr><td>Offer a list of options</td><td>Choices</td><td><code>sys_choice</code></td></tr>
+<tr><td>Limit options by another field</td><td>Dependent field on the dictionary entry</td><td><code>sys_dictionary</code></td></tr>
+<tr><td>Limit which records a reference offers</td><td>Reference qualifier</td><td><code>sys_dictionary</code></td></tr>
+<tr><td>Compute a value on read</td><td>Calculated field</td><td><code>sys_dictionary</code></td></tr>
+<tr><td>Compute a value on save</td><td>Before business rule</td><td><code>sys_script</code></td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Prefer computing on save</div><p>A calculated field runs its script every time the value is read, including once per row in a list, and you cannot filter on it efficiently.</p></div>
+</section>
 
-                <div class="info-card info-card--tip">
-                    <div class="info-card-title">Why ServiceNow Beats Spreadsheets</div>
-                    <p>
-                        Unlike spreadsheets where anyone can accidentally overwrite cells or delete rows, ServiceNow enforces 
-                        <strong>automatic audit histories (`sys_audit`)</strong>, <strong>access control security (ACLs)</strong>, 
-                        and <strong>automated relational integrity</strong> across billions of records.
-                    </p>
-                </div>
-            </section>
+<section class="content-section" id="cmdb-first-look">
+<h2>A first look at the CMDB</h2>
+<p>The configuration management database is a set of tables under <code>cmdb_ci</code>, one per class of thing, plus <code>cmdb_rel_ci</code>, which records how they connect. When a server fails, those links are how ServiceNow works out which business service is in trouble. Three habits keep it useful:</p>
+<ul><li>Load CIs through Identification and Reconciliation, never by inserting rows directly, so duplicates are caught.</li><li>Use the most specific class that fits.</li><li>Only keep what somebody maintains and somebody uses.</li></ul>
+</section>
 
-            <!-- Section 2: What is a sys_id? -->
-            <section class="content-section" id="what-is-sysid">
-                <h2>The Universal Key: What is a <code>sys_id</code>?</h2>
-                <p>
-                    In ServiceNow, every single record, user, group, form field, script, and business rule is assigned a 
-                    <strong>32-character hexadecimal Globally Unique Identifier (GUID)</strong> called a <strong><code>sys_id</code></strong>:
-                </p>
+<!-- Section 4: Dictionary & Field Types -->
+<section class="content-section" id="data-types">
+<h2>Field types</h2>
+<p>Tables are listed in <code>sys_db_object</code> and their fields in <code>sys_dictionary</code>. A field’s type decides how it is stored, shown and searched.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Type</th><th>Stored as</th><th>Use it for</th></tr></thead><tbody><tr><td>String</td><td>Text, with a maximum length</td><td>Titles and notes</td></tr>
+<tr><td>Choice</td><td>A short value. Its label is in <code>sys_choice</code></td><td>State, category</td></tr>
+<tr><td>Reference</td><td>A sys_id</td><td>A person, a CI, another record</td></tr>
+<tr><td>List</td><td>Several sys_ids, separated by commas</td><td>Watch list</td></tr>
+<tr><td>True/False</td><td>1 or 0</td><td>Active</td></tr>
+<tr><td>Integer, decimal</td><td>A number</td><td>Quantity, score</td></tr>
+<tr><td>Currency, price</td><td>An amount with its currency</td><td>Cost</td></tr>
+<tr><td>Date/Time</td><td><strong>UTC</strong>, shown in the reader’s time zone</td><td>Opened, resolved</td></tr>
+<tr><td>Date</td><td>A day, with no time zone</td><td>Purchase date</td></tr>
+<tr><td>Duration</td><td>A length of time</td><td>Time worked</td></tr>
+<tr><td>Journal</td><td>Added to and never changed, in <code>sys_journal_field</code></td><td>Work notes, comments</td></tr>
+<tr><td>HTML</td><td>Formatted text</td><td>Knowledge articles</td></tr>
+<tr><td>Document ID</td><td>A sys_id, with the table in another field</td><td>A link to a record of any type</td></tr></tbody></table></div>
+<p>Two things surprise beginners. A <strong>choice</strong> stores its value and not its label, so scripts compare with <code>6</code> and not with <code>Resolved</code>. And a <strong>date/time</strong> is always UTC in the database, so a report for “yesterday” depends on where you are.</p>
+</section>
 
-                <div class="code-block">
-                    <div class="code-header">
-                        <span class="code-lang">Example sys_id String</span>
-                    </div>
-                    <div class="code-body">
-<pre><code>9d3850110a0a0b7800dfa312cd6a41f3</code></pre>
-                    </div>
-                </div>
+<!-- Section 5: Dot-Walking -->
+<section class="content-section" id="dot-walking">
+<h2>Following references</h2>
+<p>Because records point to each other, you can walk from one to the next with dots.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>From an incident</th><th>Gives you</th></tr></thead><tbody><tr><td><code>caller_id</code></td><td>The person</td></tr>
+<tr><td><code>caller_id.department</code></td><td>Their department</td></tr>
+<tr><td><code>caller_id.manager.email</code></td><td>Their manager’s email address</td></tr>
+<tr><td><code>cmdb_ci.support_group.manager</code></td><td>Who to call when the server is down</td></tr></tbody></table></div>
+<p>It works in filters, reports, form layouts, notifications and scripts. In a list filter, choose <strong>Show Related Fields</strong> at the bottom of the field list, and fields with a plus sign appear.</p>
+<p>Three steps are fine. Six are slow, and hard for anyone else to understand. Dot-walking in a loop also reads the database each time, so if you need the same value for a thousand rows, query it once.</p>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Why Not Just Use Names or Numbers?</h4>
-                        </div>
-                        <p>
-                            Names change (employees get married and change surnames; ticket numbers might be reformatted). 
-                            The <code>sys_id</code> never changes for the entire lifetime of the record, ensuring foreign key links never break.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>How References Work Under the Hood</h4>
-                        </div>
-                        <p>
-                            When an incident shows <em>Caller: Sarah Jenkins</em>, the database isn't storing the string "Sarah Jenkins". 
-                            It stores Sarah's 32-character <code>sys_id</code> pointing directly to her row in the <code>sys_user</code> table!
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 3: The Mother of All Tables (task) -->
-            <section class="content-section" id="task-inheritance">
-                <h2>The Mother of All Tables: <code>task</code> Inheritance</h2>
-                <p>
-                    One of ServiceNow's greatest architectural superpowers is <strong>Object-Oriented Table Inheritance</strong>. 
-                    Almost every work ticket across IT, Security, HR, and Facilities extends the base <strong><code>task</code></strong> table:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">The Task Table Family Tree (Inheritance Model)</div>
-                    <div class="mermaid">
-                    classDiagram
-                        class Task {
-                            +String number
-                            +Reference assigned_to
-                            +Reference assignment_group
-                            +Integer priority
-                            +Integer state
-                            +String short_description
-                            +DateTime opened_at
-                            #The Universal Base Table
-                        }
-                        
-                        class Incident {
-                            +Choice severity
-                            +Reference caller_id
-                            +Reference problem_id
-                        }
-                        
-                        class Problem {
-                            +Boolean known_error
-                            +String cause_notes
-                            +String workaround
-                        }
-                        
-                        class ChangeRequest {
-                            +Choice type (Normal/Std/Emerg)
-                            +Boolean cab_required
-                            +DateTime start_date
-                        }
-                        
-                        class RequestedItem {
-                            +Reference cat_item
-                            +Currency price
-                            +Choice stage
-                        }
-                        
-                        Task <|-- Incident : Extends
-                        Task <|-- Problem : Extends
-                        Task <|-- ChangeRequest : Extends
-                        Task <|-- RequestedItem : Extends
-                    </div>
-                </div>
-
-                <div class="info-card info-card--important">
-                    <div class="info-card-title">Why Inheritance Saves Hundreds of Developer Hours</div>
-                    <p>
-                        When creating a custom ticket table (e.g. <em>Office Badge Request</em>), extending <code>task</code> automatically 
-                        gives you over 50 built-in enterprise fields, SLA timer engines, activity journals, and approval routing without 
-                        re-inventing the wheel!
-                    </p>
-                </div>
-            </section>
-
-            <!-- Section 4: Dictionary & Field Types -->
-            <section class="content-section" id="data-types">
-                <h2>The Dictionary System &amp; Core Field Types</h2>
-                <p>
-                    ServiceNow stores its own structural definitions in metadata tables: <code>sys_db_object</code> (Tables) and 
-                    <code>sys_dictionary</code> (Columns/Fields). Here are the primary data types every developer uses:
-                </p>
-
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Data Type Label</th>
-                            <th>Internal Type Name</th>
-                            <th>Description &amp; Real-World Example</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>String</strong></td>
-                            <td><code>string</code></td>
-                            <td>Text input with optional character limits (e.g. <code>short_description</code> max 160 chars, or multi-line notes).</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Choice</strong></td>
-                            <td><code>choice</code></td>
-                            <td>Predefined dropdown menus stored in <code>sys_choice</code> (e.g. State: New, In Progress, Resolved).</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Reference</strong></td>
-                            <td><code>reference</code></td>
-                            <td>Foreign-key relationship pointing to a record in another table (e.g. <code>assigned_to</code> points to <code>sys_user</code>).</td>
-                        </tr>
-                        <tr>
-                            <td><strong>True/False</strong></td>
-                            <td><code>boolean</code></td>
-                            <td>Checkbox boolean toggle (e.g. <code>active</code>, <code>known_error</code>, <code>cab_required</code>).</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Date / Date/Time</strong></td>
-                            <td><code>glide_date_time</code></td>
-                            <td>Standardized ISO timestamps auto-converted to the user's local timezone (e.g. <code>sys_created_on</code>, <code>start_date</code>).</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Journal Input</strong></td>
-                            <td><code>journal_input</code></td>
-                            <td>Audit-trailed work notes and customer comments. Entries are timestamped and permanently logged in <code>sys_journal_field</code>.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Section 5: Dot-Walking -->
-            <section class="content-section" id="dot-walking">
-                <h2>Reference Fields &amp; "Dot-Walking"</h2>
-                <p>
-                    Because tables are linked via Reference fields, ServiceNow lets you navigate across multiple tables 
-                    in filters, form layouts, and scripts using a syntax called <strong>Dot-Walking</strong>:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>How Dot-Walking Works</h4>
-                        </div>
-                        <p>
-                            Starting from an <code>incident</code> record:
-                            <br>• <code>current.caller_id</code> $\rightarrow$ gets the User record.
-                            <br>• <code>current.caller_id.manager</code> $\rightarrow$ gets the User's Manager.
-                            <br>• <code>current.caller_id.manager.email</code> $\rightarrow$ gets the Manager's Email address!
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Zero SQL JOINs Required</h4>
-                        </div>
-                        <p>
-                            In traditional SQL, reaching across 3 tables requires writing complex <code>INNER JOIN</code> statements. 
-                            In ServiceNow, the platform handles all database joins behind the scenes using dots (<code>.</code>).
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/basics/pdi-setup" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Claiming Your PDI &amp; UI Tour</span>
-                </a>
-                <a href="/basics/forms-and-lists" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Forms, Lists &amp; Filters</span>
-                </a>
-            </nav>
-
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<!-- Page Navigation Footer -->

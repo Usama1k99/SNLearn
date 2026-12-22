@@ -1,396 +1,126 @@
-<%- include('../../partials/head', { title: 'Service Level Management (SLA) — ITSM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'itsm' }) %>
+<!-- Section 1: SLA vs OLA vs UC -->
+<section class="content-section" id="sla-mission">
+<h2>Three kinds of promise</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Type</th><th>Between</th><th>Example</th></tr></thead><tbody><tr><td><strong>SLA</strong>, service level agreement</td><td>IT and the business</td><td>Critical incidents are resolved within 4 hours</td></tr>
+<tr><td><strong>OLA</strong>, operational level agreement</td><td>Teams inside IT</td><td>The network team starts within 30 minutes of being asked</td></tr>
+<tr><td><strong>UC</strong>, underpinning contract</td><td>You and a supplier</td><td>The supplier replaces a failed part within 2 hours</td></tr></tbody></table></div>
+<p>They should add up. If the supplier has six hours, you cannot promise four. In ServiceNow all three are the same kind of record, <code>contract_sla</code>, with a different <strong>Type</strong>. The type changes reports and nothing else: the engine treats them the same way.</p>
+<p>The second field to know is <strong>Target</strong>: Response or Resolution. It is also only for filtering and reports. What a response SLA measures is decided by its conditions.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'itsm', moduleLabel: 'ITSM', activePage: typeof activePage !== 'undefined' ? activePage : 'sla-management' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#sla-mission" class="toc-link">SLA vs OLA vs Underpinning Contract</a>
-                    <a href="#table-schema" class="toc-link">Table Architecture & Schema</a>
-                    <a href="#condition-engine" class="toc-link">The 5-Stage SLA Condition Engine</a>
-                    <a href="#schedules-and-time" class="toc-link">Schedules & Elapsed Calculations</a>
-                    <a href="#retroactive-start" class="toc-link">Retroactive Start & Time Anchors</a>
-                    <a href="#escalation-workflow" class="toc-link">Milestone Escalations & Breaches</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: Table Architecture & Schema -->
+<section class="content-section" id="table-schema">
+<h2>Tables</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Table</th><th>What it holds</th></tr></thead><tbody><tr><td><code>contract_sla</code></td><td>The definition: conditions, duration, schedule. You write these</td></tr>
+<tr><td><code>task_sla</code></td><td>One clock on one task. The engine writes these</td></tr>
+<tr><td><code>cmn_schedule</code>, <code>cmn_schedule_span</code></td><td>Working hours, holidays and exceptions</td></tr>
+<tr><td><code>cmn_relative_duration</code></td><td>Durations such as “end of next business day”</td></tr>
+<tr><td><code>sla_condition_class</code></td><td>How the engine reads the conditions, if you need your own logic</td></tr>
+<tr><td><code>sla_breakdown_definition</code></td><td>How to split elapsed time by group or person</td></tr>
+<tr><td><code>sla_breakdown_by_assignment</code></td><td>The result of that split</td></tr>
+<tr><td><code>sla_async_queue</code></td><td>Tasks waiting, when SLAs are processed in the background</td></tr>
+<tr><td><code>sla_repair_log</code></td><td>What a repair changed</td></tr>
+<tr><td><code><code>service_offering</code></code></td><td>Commitments attached to a service instead of a priority</td></tr></tbody></table></div>
+<h3>Fields on a task SLA</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Field</th><th>Meaning</th></tr></thead><tbody><tr><td><code>stage</code></td><td>In progress, Paused, Completed or Cancelled</td></tr>
+<tr><td><code>has_breached</code></td><td>True once the time is used up. It stays true</td></tr>
+<tr><td><code>start_time</code>, <code>end_time</code></td><td>When this clock started and stopped</td></tr>
+<tr><td><code>planned_end_time</code></td><td>When it will breach</td></tr>
+<tr><td><code>percentage</code>, <code>business_percentage</code></td><td>How much time is used, by the wall clock and by the schedule</td></tr>
+<tr><td><code>pause_duration</code>, <code>pause_time</code></td><td>How long it was paused, and when the last pause began</td></tr></tbody></table></div>
+<p>Reports should use the <strong>business</strong> fields. The others include nights and weekends.</p>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/itsm">ITSM</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Service Level Management (SLA)</span>
-                </div>
-                <h1 class="content-title">Service Level <span class="gradient-text">Management (SLA)</span></h1>
-                <p class="content-subtitle">
-                    Master the ServiceNow SLA engine — SLAs, OLAs, and Underpinning Contracts (UCs), 
-                    the 5-stage condition lifecycle, business schedule calculations, retroactive starts, and automated breach notifications.
-                </p>
-            </div>
+<!-- Section 3: The 5-Stage SLA Condition Engine -->
+<section class="content-section" id="condition-engine">
+<h2>The six conditions</h2>
+<p>Each time a task is saved, the engine looks at every definition for that table and asks the same questions in the same order.</p>
+<div class="diagram-block"><div class="diagram-title">What the engine asks on each save</div><div class="mermaid">
+graph TD
+  S["Task saved"] --&gt; N{"Start true,&lt;br/&gt;stop false,&lt;br/&gt;no clock yet?"}
+  N --&gt;|yes| A["Attach a task SLA&lt;br/&gt;In progress"]
+  S --&gt; R{"Clock already&lt;br/&gt;running?"}
+  R --&gt;|"stop is true"| C["Completed"]
+  R --&gt;|"reset and start are true"| RS["Completed, and a&lt;br/&gt;new one attached"]
+  R --&gt;|"start no longer true,&lt;br/&gt;or cancel is true"| X["Cancelled"]
+  R --&gt;|"pause is true"| P["Paused"]
+  R --&gt;|"pause no longer true"| G["In progress"]
+  class A,C key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Condition</th><th>An example for incidents</th><th>Remember</th></tr></thead><tbody><tr><td>Start</td><td>Priority is 1, and Active is true</td><td>Must also describe the whole time it should run, unless you change <strong>When to cancel</strong></td></tr>
+<tr><td>Pause</td><td>State is On Hold, and reason is Awaiting Caller</td><td>Name the reasons. Pausing for any hold invites misuse</td></tr>
+<tr><td>Resume</td><td>Left empty</td><td>Resumes by itself when the pause condition stops being true</td></tr>
+<tr><td>Stop</td><td>State is Resolved or Closed</td><td>If start is true and stop is true, nothing is attached</td></tr>
+<tr><td>Reset</td><td>Assignment group changes</td><td>Completes the clock and starts a new one. For OLAs, mostly</td></tr>
+<tr><td>Cancel</td><td>State is Canceled</td><td>Used only if <strong>When to cancel</strong> says so</td></tr></tbody></table></div>
+<h3>Response and resolution</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Response</th><th>Resolution</th></tr></thead><tbody><tr><td>Starts when</td><td>It is created</td><td>It is created</td></tr>
+<tr><td>Stops when</td><td>State leaves New, or somebody is assigned</td><td>State is Resolved or Closed</td></tr>
+<tr><td>Measures</td><td>How soon somebody looked</td><td>How soon it worked again</td></tr></tbody></table></div>
+<h3>When to cancel</h3>
+<p>By default an SLA is cancelled as soon as its start condition stops being true. Take the start condition “Priority is 1”. Lower the priority to 2 and the priority 1 clock is cancelled, while the priority 2 definition attaches its own. That is usually what you want. The other choices are to cancel only on the cancel condition, or never.</p>
+<div class="info-card info-card--warning"><div class="info-card-title">Avoid dot-walked fields that change</div><p>Repair and the SLA timeline replay the history of the <strong>task</strong>. They do not know what <code>company.cost_center</code> was last week, only what it is now. Copy such a value to a field on the task if an SLA depends on it.</p></div>
+</section>
 
-            <!-- Section 1: SLA vs OLA vs UC -->
-            <section class="content-section" id="sla-mission">
-                <h2>Service Level Taxonomy: SLA vs. OLA vs. Underpinning Contract</h2>
-                <p>
-                    <strong>Service Level Management (SLM)</strong> provides visibility and contractual governance over 
-                    service delivery commitments. ServiceNow models three distinct contractual commitments within the same engine:
-                </p>
+<section class="content-section" id="breach-is-a-flag">
+<h2>A breach is a flag, not a stage</h2>
+<p>In the current engine a breached SLA stays <strong>In progress</strong> and <code>has_breached</code> becomes true. It moves to <strong>Completed</strong> when the stop condition is met, with the flag still set. The separate Breached stage only appears in legacy compatibility mode.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>You want</th><th>Query on <code>task_sla</code></th></tr></thead><tbody><tr><td>Running and already late</td><td><code>stage=in_progress^has_breached=true</code></td></tr>
+<tr><td>Finished in time</td><td><code>stage=completed^has_breached=false</code></td></tr>
+<tr><td>Finished late</td><td><code>stage=completed^has_breached=true</code></td></tr>
+<tr><td>About to breach</td><td><code>active=true^has_breached=false^business_percentage&gt;=75</code></td></tr></tbody></table></div>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Service Level Agreement (SLA)</h4>
-                        </div>
-                        <p>
-                            <strong>External commitment with the business customer.</strong> Defines expected service availability 
-                            and resolution speed (e.g. <em>"P1 Critical incidents must be resolved within 4 hours for Banking Operations"</em>).
-                        </p>
-                    </div>
+<!-- Section 4: Schedules & Calculations -->
+<section class="content-section" id="schedules-and-time">
+<h2>Schedules</h2>
+<p>A schedule says when the clock runs. Without one it always does.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Schedule</th><th>Typical use</th></tr></thead><tbody><tr><td>24 × 7</td><td>Critical incidents</td></tr>
+<tr><td>8 to 5, weekdays, without holidays</td><td>Everything else</td></tr></tbody></table></div>
+<p>Holidays are a child schedule with entries of type Excluded. Add next year’s in November, because nobody remembers in January.</p>
+<h3>The mistake everyone makes once</h3>
+<p><strong>Duration is in hours of 24 to a day.</strong> With an eight-hour schedule, a duration of “1 day” is 24 working hours, and breaches <strong>three business days</strong> later. If you mean one working day, enter 8 hours.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Duration entered</th><th>Schedule</th><th>Breaches</th></tr></thead><tbody><tr><td>1 day</td><td>None</td><td>The same time tomorrow</td></tr>
+<tr><td>1 day</td><td>Eight hours a day</td><td>Three business days later</td></tr>
+<tr><td>8 hours</td><td>Eight hours a day</td><td>The same time on the next business day</td></tr></tbody></table></div>
+<p>If you want a date instead of an amount of time, choose a <strong>relative duration</strong>, such as end of next business day, or breach on due date.</p>
+<h3>Whose time zone?</h3>
+<p>The definition can use the caller’s time zone, their location’s, the CI’s, the task’s, or its own. For a company in several countries, the caller’s location is normally the fairest.</p>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Operational Level Agreement (OLA)</h4>
-                        </div>
-                        <p>
-                            <strong>Internal agreement between internal IT groups.</strong> Tracks handoffs between resolver squads 
-                            (e.g., <em>"Network Engineering commits to diagnosing Tier-2 firewall routing tasks within 45 minutes"</em>).
-                        </p>
-                    </div>
+<!-- Section 5: Retroactive Start -->
+<section class="content-section" id="retroactive-start">
+<h2>Retroactive start</h2>
+<p>An incident is logged at 9:00 as priority 3 and raised to priority 1 at 12:00. Should the four-hour clock end at 16:00 or at 13:00?</p>
+<p>The user has been waiting since nine, so most companies say 13:00. Tick <strong>Retroactive start</strong> and set <strong>Set start to</strong> to Created or Opened. The clock is then attached at 12:00 and shows three hours already used.</p>
+<p><strong>Retroactive pause</strong> goes with it. It looks back through the task’s history and takes away the time it spent on hold before the new clock was attached.</p>
+<div class="info-card info-card--warning"><div class="info-card-title">Born late</div><p>A retroactive clock can be breached at the moment it is attached. By default the flow or workflow on the definition does <strong>not</strong> run then, so nobody is told. Set <code>com.snc.sla.flow.run_for_breached</code> to true if they should be.</p></div>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Underpinning Contract (UC)</h4>
-                        </div>
-                        <p>
-                            <strong>Legally binding agreement with an external vendor.</strong> Governs supplier obligations 
-                            (e.g., <em>"Hardware vendor commits to onsite chassis replacement within 2 hours of dispatch"</em>).
-                        </p>
-                    </div>
-                </div>
-            </section>
+<!-- Section 6: Escalation Workflow -->
+<section class="content-section" id="escalation-workflow">
+<h2>Telling people in time</h2>
+<p>An SLA definition can start a flow when it attaches. The shipped one waits for a percentage of the time to pass and sends a notification.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>At</th><th>Tell</th><th>So that</th></tr></thead><tbody><tr><td>50%</td><td>The person it is assigned to</td><td>They can plan</td></tr>
+<tr><td>75%</td><td>Their manager as well</td><td>Somebody can help</td></tr>
+<tr><td>100%</td><td>Both, and the service owner</td><td>The caller hears from you before they ask</td></tr></tbody></table></div>
+<p>In a flow, use the action <strong>SLA Percentage Timer</strong>, followed by whatever should happen. Percentages follow the schedule, so 50% of an eight-hour SLA attached on Friday afternoon arrives on Monday.</p>
+<p>More warnings do not mean more attention. If people filter SLA mail into a folder, remove the 50% message.</p>
+</section>
 
-            <!-- Section 2: Table Architecture & Schema -->
-            <section class="content-section" id="table-schema">
-                <h2>Table Architecture & Key Fields</h2>
-                <p>
-                    The SLA engine is split cleanly between <strong>Definitions</strong> (the master rules) and <strong>Task SLA Instances</strong> 
-                    (the running timers attached to individual operational tickets):
-                </p>
+<!-- Page Navigation Footer -->
 
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Table Name</th>
-                            <th>Parent Extension</th>
-                            <th>Operational Scope</th>
-                            <th>Key Columns & Data Types</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>contract_sla</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Master SLA Definition rules and conditions.</td>
-                            <td>
-                                <code>name</code>, <code>target</code> (Choice: Response, Resolution), <code>type</code> (Choice: SLA, OLA, UC), 
-                                <code>table</code> (Table Name), <code>duration</code> (Timer), <code>schedule</code> (Ref to <code>cmn_schedule</code>), 
-                                <code>timezone</code>, <code>start_condition</code>, <code>pause_condition</code>, <code>stop_condition</code>, 
-                                <code>retroactive</code> (Boolean), <code>set_start_to</code> (Field Ref)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>task_sla</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Active running timer attached to an individual ticket.</td>
-                            <td>
-                                <code>task</code> (Ref to <code>task</code>), <code>sla</code> (Ref to <code>contract_sla</code>), 
-                                <code>stage</code> (Choice: In progress, Paused, Completed, Breached, Cancelled), 
-                                <code>has_breached</code> (Boolean), <code>percentage</code> (Decimal), <code>business_percentage</code>, 
-                                <code>duration</code>, <code>business_duration</code>, <code>planned_end_time</code> (DateTime)
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>cmn_schedule</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Master business calendar schedule definitions.</td>
-                            <td><code>name</code>, <code>type</code>, <code>time_zone</code>, <code>document</code></td>
-                        </tr>
-                        <tr>
-                            <td><code>cmn_schedule_span</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Working time blocks and recurring holiday exclusion spans.</td>
-                            <td><code>schedule</code> (Ref), <code>type</code> (Include/Exclude), <code>start_date_time</code>, <code>end_date_time</code></td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
+<section class="content-section" id="why-no-sla">
+<h2>Why didn’t the SLA attach?</h2>
+<ol><li>Does the start condition match the record <strong>right now</strong>, and the stop condition not match?</li><li>Is the definition active, and on the right table? A definition on <code>task</code> does not cover <code>incident</code>.</li><li>Did a rule with order 1000 or more change the field afterwards?</li><li>Turn on <strong>Enable logging</strong> on the definition and read the log.</li><li>Open the <strong>SLA timeline</strong> on the task. It replays the history and shows where each condition was met.</li></ol>
+</section>
 
-            <!-- Section 3: The 5-Stage SLA Condition Engine -->
-            <section class="content-section" id="condition-engine">
-                <h2>The 5-Stage SLA Condition Engine</h2>
-                <p>
-                    Whenever a task record is created or updated, the SLA Engine evaluates five conditional rule sets 
-                    to determine timer behavior:
-                </p>
+<section class="content-section" id="breakdowns-and-repair">
+<h2>Breakdowns and repair</h2>
+<p><strong>Breakdowns</strong> answer “who had the ticket while the clock ran?”. A definition (<code>sla_breakdown_definition</code>) is attached to an SLA, and results land in a table that extends <code>sla_breakdown_core</code>, such as <code>sla_breakdown_by_assignment</code>. <strong>Repair</strong> recalculates task SLAs after you fix a definition or a schedule. It deletes and rebuilds them from the record’s history, and writes what it did to <code>sla_repair_log</code>. Try it on one record first. Repairing a month of incidents can take hours, and it needs auditing to be on for the fields in your conditions.</p>
+</section>
 
-                <div class="diagram-block">
-                    <div class="diagram-title">SLA Engine 5-Stage Condition Evaluation Lifecycle</div>
-                    <div class="mermaid">
-                    graph TD
-                        EVENT["Ticket Insert / Update Event (e.g., Incident updated)"] --> EVAL["SLA Engine Evaluates Conditions"]
-                        
-                        EVAL --> START["1. Start Condition Met?<br>Example: active = true ^ priority = 1"]
-                        START -->|Yes| RUN["Stage: In Progress<br>Timer begins counting elapsed time"]
-                        
-                        RUN --> PAUSE["2. Pause Condition Met?<br>Example: incident_state = 3 (On Hold) ^ hold_reason = 1 (Awaiting Caller)"]
-                        PAUSE -->|Yes| PAUSED["Stage: Paused<br>Timer frozen; elapsed business time paused"]
-                        PAUSED -->|Pause Condition Cleared| RUN
-                        
-                        RUN --> STOP["3. Stop Condition Met?<br>Example: incident_state = 6 (Resolved)"]
-                        STOP -->|Yes & Within Planned End Time| COMP["Stage: Completed (SLA Achieved)"]
-                        
-                        RUN -->|Exceeds 100% Planned End Time| BREACH["Stage: Breached (has_breached = true)<br>Timer continues running until stopped"]
-                        BREACH --> STOP
-                        
-                        RUN --> CANCEL["4. Cancel Condition Met?<br>Example: Ticket Canceled or Priority Demoted"]
-                        CANCEL -->|Yes| CANC["Stage: Cancelled"]
-                        
-                        RUN --> RESET["5. Reset Condition Met?<br>Example: Major Incident Scope Escalated"]
-                        RESET -->|Yes| RES["Cancel current task_sla & attach fresh new task_sla"]
-                    </div>
-                </div>
-
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-condition-types">Condition Types</button>
-                        <button class="tab-btn" data-tab="tab-target-types">Target Types (Response vs Resolution)</button>
-                        <button class="tab-btn" data-tab="tab-sla-stages">Task SLA Stages</button>
-                    </div>
-
-                    <div class="tab-panel active" id="tab-condition-types">
-                        <h3>Condition Block Definitions</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Condition Block</th>
-                                    <th>Trigger Rule & Operational Evaluation</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>Start Condition</strong></td>
-                                    <td>Initial qualification criteria. Attaches a new <code>task_sla</code> instance to the record.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Pause Condition</strong></td>
-                                    <td>Freezes the SLA timer. Prevents penalizing technical resolvers when waiting on callers, external vendors, or change windows.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Stop Condition</strong></td>
-                                    <td>Successfully halts the timer and evaluates whether the ticket was completed before or after the deadline.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Cancel Condition</strong></td>
-                                    <td>Invalidates the SLA instance without registering a contract breach (e.g. ticket closed as duplicate).</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Reset Condition</strong></td>
-                                    <td>Closes the current timer and initiates a brand new SLA timer with a fresh duration allocation.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="tab-panel" id="tab-target-types">
-                        <h3>Target Types: Response SLA vs. Resolution SLA</h3>
-                        <div class="feature-grid">
-                            <div class="feature-card">
-                                <div class="feature-card-header">
-                                    <h4>Response SLA</h4>
-                                </div>
-                                <p>
-                                    Measures time to initial engagement.
-                                    <br>• <strong>Start:</strong> <code>state = 1 (New)</code>
-                                    <br>• <strong>Stop:</strong> <code>state = 2 (In Progress)</code> OR <code>assigned_to IS NOT EMPTY</code>
-                                </p>
-                            </div>
-                            <div class="feature-card">
-                                <div class="feature-card-header">
-                                    <h4>Resolution SLA</h4>
-                                </div>
-                                <p>
-                                    Measures time to full operational service restoration.
-                                    <br>• <strong>Start:</strong> <code>active = true</code>
-                                    <br>• <strong>Stop:</strong> <code>state = 6 (Resolved)</code> OR <code>state = 7 (Closed)</code>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="tab-panel" id="tab-sla-stages">
-                        <h3>Task SLA Instance Stages (<code>task_sla.stage</code>)</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Stage Label</th>
-                                    <th>Operational Meaning</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>In progress</code></td>
-                                    <td>Active timer ticking. Less than 100% of duration elapsed.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Paused</code></td>
-                                    <td>Timer frozen due to Pause Condition match.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Completed</code></td>
-                                    <td>Stop Condition met prior to deadline (<code>has_breached = false</code>).</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Breached</code></td>
-                                    <td>Elapsed duration exceeded 100% before Stop Condition was met (<code>has_breached = true</code>).</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Cancelled</code></td>
-                                    <td>Cancel Condition met or record invalidated.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 4: Schedules & Calculations -->
-            <section class="content-section" id="schedules-and-time">
-                <h2>Business Schedules & Elapsed Calculations</h2>
-                <p>
-                    ServiceNow accurately calculates contract compliance by applying <strong>Schedules (<code>cmn_schedule</code>)</strong>:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>24x7 Continuous Schedule</h4>
-                        </div>
-                        <p>
-                            Applied to P1 Critical incidents. The clock ticks continuously 24 hours a day, 7 days a week, 
-                            including holidays and weekends.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>8x5 Business Weekdays Schedule</h4>
-                        </div>
-                        <p>
-                            Applied to standard requests and P3/P4 tickets. The clock only ticks Monday through Friday, 8:00 AM to 5:00 PM, 
-                            pausing automatically overnight, across weekends, and on corporate holidays.
-                        </p>
-                    </div>
-                </div>
-
-                <div class="info-card info-card--tip">
-                    <div class="info-card-title">Actual Duration vs. Business Duration</div>
-                    <p>
-                        Every <code>task_sla</code> record calculates two distinct metrics simultaneously:
-                        <br>• <strong>Actual Elapsed Time (<code>duration</code>):</strong> Real-world wall-clock time that has passed.
-                        <br>• <strong>Business Elapsed Time (<code>business_duration</code>):</strong> The actual operational hours elapsed within the assigned schedule window.
-                    </p>
-                </div>
-            </section>
-
-            <!-- Section 5: Retroactive Start -->
-            <section class="content-section" id="retroactive-start">
-                <h2>Retroactive Start & Time Anchors</h2>
-                <p>
-                    A common operational challenge occurs when a caller logs a ticket as P3, but 3 hours later the incident is escalated 
-                    to a P1 Critical outage. If the P1 SLA started counting only from the moment of escalation, the business commitment 
-                    would be inaccurate.
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Retroactive Calculation Mechanism</h4>
-                        </div>
-                        <p>
-                            Enabling <strong>Retroactive Start (<code>retroactive = true</code>)</strong> instructs the SLA engine 
-                            to anchor the start timestamp back to a specified field on the ticket (e.g. <code>set_start_to = opened_at</code>). 
-                            The engine calculates elapsed time from the moment the user first logged the ticket, preventing SLA gaming.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Retroactive Pause</h4>
-                        </div>
-                        <p>
-                            Re-evaluates historical state changes from the activity metric journal (`sys_audit`) to accurately credit 
-                            any previous On-Hold periods that occurred before the retroactive SLA was attached.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 6: Escalation Workflow -->
-            <section class="content-section" id="escalation-workflow">
-                <h2>Milestone Escalations & Breach Notifications</h2>
-                <p>
-                    To prevent breaches before they occur, SLA Definitions attach to workflows or Flow Designer triggers 
-                    broadcasting proactive alerts at elapsed percentage thresholds:
-                </p>
-
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Elapsed Milestone</th>
-                            <th>Automated Escalation Action</th>
-                            <th>Target Audience</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>50% Elapsed</code></td>
-                            <td>Initial Warning Notification. Color badge shifts to Yellow in Service Operations Workspace.</td>
-                            <td>Assigned Resolver Engineer</td>
-                        </tr>
-                        <tr>
-                            <td><code>75% Elapsed</code></td>
-                            <td>Urgent Escalation. Automatic SMS / Push Alert dispatched via Notify.</td>
-                            <td>Resolver Group Lead / Duty Manager</td>
-                        </tr>
-                        <tr>
-                            <td><code>100% Elapsed (Breach)</code></td>
-                            <td>SLA Breach Logged (<code>has_breached = true</code>). Incident highlighted in Red across all dashboards.</td>
-                            <td>IT Service Delivery Director & Incident Manager</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/itsm/knowledge-management" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Knowledge Management & KCS</span>
-                </a>
-                <a href="/itsm/service-operations-workspace" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Service Operations Workspace (SOW)</span>
-                </a>
-            </nav>
-
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="sla-design">
+<h2>Setting SLAs people respect</h2>
+<ul><li>One response and one resolution target per priority is enough to start with.</li><li>Let the priority drive the definition. When priority changes, the old SLA cancels and the new one attaches, with retroactive start on.</li><li>Pause only for things you cannot control. If “on hold” always pauses the clock, everything will be on hold.</li><li>Attach a flow to the definition for warnings. The default sends them at 50, 75 and 100 percent.</li><li>Report on business percentage.</li></ul>
+</section>

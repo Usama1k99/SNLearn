@@ -1,219 +1,95 @@
-<%- include('../../partials/head', { title: 'Threat Intelligence & MITRE — SecOps | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'secops' }) %>
+<section class="content-section" id="tisc">
+<h2>What threat intelligence is for</h2>
+<p>Knowing that an address is bad is useful only if you know it <strong>before</strong> someone clicks, or can tell quickly whether anyone did.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Question</th><th>How the product helps</th></tr></thead><tbody><tr><td>Have we seen this before?</td><td>Every observable is stored once and linked to each incident it appeared in</td></tr>
+<tr><td>Does anybody else think it is bad?</td><td>Lookups in services such as VirusTotal</td></tr>
+<tr><td>Who else here talked to it?</td><td>A <strong>sightings search</strong> in your SIEM or proxy logs</td></tr>
+<tr><td>Who does this look like?</td><td>Links to attack techniques, malware and groups</td></tr></tbody></table></div>
+<p>There are two products, the original Threat Intelligence and the newer <a href="#tisc-or-classic">Threat Intelligence Security Center</a>.</p>
+</section>
 
-<main class="irm-page">
-        <div class="irm-page-layout">
-            <aside class="irm-sidebar">
-                <%- include('../../partials/sidebar-nav', { module: 'secops', moduleLabel: 'SecOps', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-                <div class="sidebar-section toc-section">
-                    <div class="sidebar-label">On This Page</div>
-                    <nav class="sidebar-nav">
-                        <a href="#tisc" class="toc-link">Threat Intelligence Security Center</a>
-                        <a href="#observables" class="toc-link">Observables & IoCs</a>
-                        <a href="#enrichment" class="toc-link">Observable Enrichment</a>
-                        <a href="#mitre" class="toc-link">MITRE ATT&CK Integration</a>
-                        <a href="#feeds" class="toc-link">Threat Feeds</a>
-                        <a href="#stix-taxii" class="toc-link">STIX & TAXII</a>
-                    </nav>
-                </div>
-            </aside>
+<section class="content-section" id="observables">
+<h2>Observables</h2>
+<p>An observable (<code>sn_ti_observable</code>) is one fact that can be seen: an address, a name, a hash. By itself it is neither good nor bad.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Type</th><th>Example</th><th>Lasts</th></tr></thead><tbody><tr><td>File hash</td><td><code>9f2c…e41a</code></td><td>For ever, but one changed byte makes a new one</td></tr>
+<tr><td>IP address</td><td><code>203.0.113.50</code></td><td>Days. Addresses are shared and passed on</td></tr>
+<tr><td>Domain name</td><td><code>payslip-portal.example</code></td><td>Weeks</td></tr>
+<tr><td>URL</td><td><code>https://payslip-portal.example/login</code></td><td>Days</td></tr>
+<tr><td>Email address</td><td><code>hr@payslip-portal.example</code></td><td>Hours</td></tr>
+<tr><td>Registry key, file name</td><td></td><td>Long, but easy to confuse with something harmless</td></tr></tbody></table></div>
+<h3>The finding</h3>
+<p>Each lookup returns a result, and a calculator combines them into one <strong>finding</strong>.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Finding</th><th>Given when</th></tr></thead><tbody><tr><td>Malicious</td><td><strong>Any</strong> source says malicious</td></tr>
+<tr><td>Suspicious</td><td>None says malicious, and at least one says suspicious</td></tr>
+<tr><td>Unknown</td><td>None says either, and at least one does not know</td></tr>
+<tr><td>Clean</td><td>All of them say clean</td></tr></tbody></table></div>
+<p>An analyst can override it, and can set how long that lasts. Do that for your own domains: a new marketing site is often reported as suspicious because it is two days old.</p>
+<h3>Linked with a reason</h3>
+<p>The link between an incident and an observable (<code>sn_ti_m2m_task_observable</code>) has a <strong>context type</strong>, such as source, destination or attachment. Fill it in. “Traffic to” and “traffic from” are very different stories.</p>
+</section>
 
-            <div class="irm-content">
-                <div class="content-header">
-                    <div class="breadcrumb"><a href="/">Home</a><span class="breadcrumb-sep">›</span><a href="/secops">SecOps</a><span class="breadcrumb-sep">›</span><span>Threat Intelligence & MITRE</span></div>
-                    <h1 class="content-title">Threat Intelligence & <span class="gradient-text">MITRE ATT&CK</span></h1>
-                    <p class="content-subtitle">
-                        Threat Intelligence provides context to security incidents by aggregating IoC data from 
-                        external feeds, enriching observables, and mapping threats to the MITRE ATT&CK framework.
-                    </p>
-                </div>
+<section class="content-section" id="observable-or-indicator">
+<h2>Observable or indicator?</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Observable</th><th>Indicator</th></tr></thead><tbody><tr><td>What it is</td><td>A fact: <code>203.0.113.7</code></td><td>A judgement: “traffic to this address suggests a known control server”</td></tr>
+<tr><td>Table</td><td><code>sn_ti_observable</code></td><td><code>sn_ti_indicator</code></td></tr>
+<tr><td>Has a lifetime</td><td>No</td><td>Yes. It goes stale</td></tr>
+<tr><td>Comes from</td><td>Alerts, emails, logs</td><td>Feeds and analysts</td></tr></tbody></table></div>
+<p>Observables are linked to security incidents through <code>sn_ti_m2m_task_observable</code>. If the same address appears in two incidents, it is one observable with two links, and that is how you notice that two incidents are really one.</p>
+<div class="info-card info-card--warning"><div class="info-card-title">Do not block everything</div><p>An observable is not proof. Blocking a shared hosting address or a content network can take down things you need. Check the finding and how often it appears in your own traffic first.</p></div>
+</section>
 
-                <section class="content-section" id="tisc">
-                    <h2>Threat Intelligence Security Center (TISC)</h2>
-                    <p>
-                        <strong>TISC</strong> is the primary module for managing threat intelligence within SecOps. 
-                        It centralizes all threat data ingestion, observable management, and enrichment workflows.
-                    </p>
-                    <h3>TISC Capabilities</h3>
-                    <ul>
-                        <li><strong>Centralized IoC repository:</strong> All observables (IPs, domains, hashes, URLs) in one place</li>
-                        <li><strong>Multi-source aggregation:</strong> Ingest from commercial feeds, open-source feeds, ISACs, and custom sources</li>
-                        <li><strong>Automated enrichment:</strong> Flow Designer workflows that query VirusTotal, WHOIS, passive DNS, and more</li>
-                        <li><strong>Threat scoring:</strong> Calculate threat scores based on multiple intelligence sources</li>
-                        <li><strong>Incident correlation:</strong> Automatically link observables to security incidents</li>
-                        <li><strong>Detection rules:</strong> Auto-extract MITRE techniques from incoming alert data</li>
-                    </ul>
-                </section>
+<section class="content-section" id="enrichment">
+<h2>Looking things up</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Kind of source</th><th>Tells you</th><th>Watch out for</th></tr></thead><tbody><tr><td>Reputation, such as VirusTotal</td><td>What many products think</td><td>One vote out of seventy is probably an error</td></tr>
+<tr><td>Domain registration</td><td>How old it is and where it was registered</td><td>Privacy services hide owners</td></tr>
+<tr><td>Sandbox</td><td>What the file does when it is opened</td><td>Some malware behaves when it is watched</td></tr>
+<tr><td>Endpoint product</td><td>Which of your devices have seen it</td><td></td></tr>
+<tr><td>Sharing communities, such as MISP</td><td>What others in your industry see</td><td>Quality differs</td></tr></tbody></table></div>
+<div class="info-card info-card--warning"><div class="info-card-title">Uploading is publishing</div><p>Many public services let customers download what others submit. Look up the <strong>hash</strong> first. Upload a file only if you are certain it holds nothing of yours, and never a customer’s document.</p></div>
+<p>Leave out private addresses and your own domains before you send anything. It saves your quota, and it tells nobody how your network is built.</p>
+</section>
 
-                <section class="content-section" id="observables">
-                    <h2>Observables & IoCs</h2>
-                    <p>
-                        <strong>Observables</strong> are the atomic units of threat intelligence — specific, 
-                        identifiable indicators that may indicate malicious activity. Stored in 
-                        <code>sn_ti_observable</code>.
-                    </p>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead><tr><th>Observable Type</th><th>Example</th><th>Common Source</th></tr></thead>
-                            <tbody>
-                                <tr><td><strong>IP Address</strong></td><td>192.168.1.100, 203.0.113.50</td><td>SIEM alerts, firewall logs, threat feeds</td></tr>
-                                <tr><td><strong>Domain</strong></td><td>malicious-domain.evil.com</td><td>DNS logs, phishing emails, threat feeds</td></tr>
-                                <tr><td><strong>URL</strong></td><td>https://evil.com/payload.exe</td><td>Email analysis, web proxy logs</td></tr>
-                                <tr><td><strong>File Hash (MD5/SHA256)</strong></td><td>a1b2c3d4e5f6...</td><td>EDR detections, malware analysis</td></tr>
-                                <tr><td><strong>Email Address</strong></td><td>attacker@evil.com</td><td>Phishing incidents, email gateway</td></tr>
-                                <tr><td><strong>CVE ID</strong></td><td>CVE-2024-1234</td><td>Vulnerability intelligence feeds</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
+<section class="content-section" id="mitre">
+<h2>MITRE ATT&amp;CK</h2>
+<p>ATT&amp;CK is a public list of the ways attackers work. <strong>Tactics</strong> are goals, such as “get in” or “stay in”. <strong>Techniques</strong> are how they do it, such as phishing. ServiceNow imports the list and lets you link it to incidents and observables.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Tactic</th><th>What the attacker wants</th><th>A common technique</th></tr></thead><tbody><tr><td>Reconnaissance</td><td>Learn about you</td><td>Scanning, searching social media</td></tr>
+<tr><td>Initial Access</td><td>Get in</td><td>T1566 Phishing</td></tr>
+<tr><td>Execution</td><td>Run something</td><td>T1059 Command and Scripting Interpreter</td></tr>
+<tr><td>Persistence</td><td>Stay after a restart</td><td>T1053 Scheduled Task</td></tr>
+<tr><td>Privilege Escalation</td><td>Become an administrator</td><td>T1068 Exploitation for Privilege Escalation</td></tr>
+<tr><td>Defense Evasion</td><td>Not be noticed</td><td>T1027 Obfuscated Files</td></tr>
+<tr><td>Credential Access</td><td>Get more passwords</td><td>T1110 Brute Force</td></tr>
+<tr><td>Discovery</td><td>See what is there</td><td>T1046 Network Service Discovery</td></tr>
+<tr><td>Lateral Movement</td><td>Reach other machines</td><td>T1021 Remote Services</td></tr>
+<tr><td>Collection, Exfiltration</td><td>Take data</td><td>T1567 Exfiltration Over Web Service</td></tr>
+<tr><td>Command and Control</td><td>Keep talking to it</td><td>T1071 Application Layer Protocol</td></tr>
+<tr><td>Impact</td><td>Do harm</td><td>T1486 Data Encrypted for Impact</td></tr></tbody></table></div>
+<h3>What it is good for</h3>
+<ul><li><strong>Asking “what next?”</strong> If you see Credential Access, look for Lateral Movement.</li><li><strong>Finding gaps.</strong> The heat map compares techniques seen in incidents with those you can detect.</li><li><strong>Rolling up.</strong> Techniques can be filled in from detection rules, lookups and child incidents, so nobody has to type them.</li></ul>
+<p>Technique records are in <code>sn_ti_stix2_attack_pattern</code>.</p>
+</section>
 
-                    <h3>Observable States</h3>
-                    <div class="diagram-block">
-                        <div class="diagram-title">Observable Processing Pipeline</div>
-                        <div class="flow-container">
-                            <div class="flow-step">
-                                <span class="flow-step-label">New</span>
-                                <span class="flow-step-desc">Observable created from alert/feed</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-label">Processed</span>
-                                <span class="flow-step-desc">Validated and ready for enrichment</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-label">Enriched</span>
-                                <span class="flow-step-desc">Threat intel lookups complete</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-label">Actioned</span>
-                                <span class="flow-step-desc">Blocking/containment applied</span>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+<section class="content-section" id="feeds">
+<h2>Threat feeds</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Kind</th><th>Examples</th><th>Good for</th></tr></thead><tbody><tr><td>Commercial</td><td>Recorded Future, CrowdStrike, Mandiant</td><td>Context and people to ask</td></tr>
+<tr><td>Open</td><td>abuse.ch, AlienVault OTX</td><td>Volume, free of charge</td></tr>
+<tr><td>Industry groups</td><td>FS-ISAC, Health-ISAC</td><td>What is happening to companies like yours</td></tr>
+<tr><td>Government</td><td>CISA in the US, NCSC in the UK</td><td>Warnings about what is being exploited</td></tr>
+<tr><td>Your own</td><td>Past incidents</td><td><strong>The best one you have</strong></td></tr></tbody></table></div>
+<p>More feeds do not mean more safety. Each one adds noise. Every quarter, ask how many incidents a feed helped with, and switch off those with the answer zero. Set an expiry date for addresses, or in a year you will be blocking somebody’s new home connection.</p>
+</section>
 
-                <section class="content-section" id="enrichment">
-                    <h2>Observable Enrichment</h2>
-                    <p>
-                        Enrichment is the process of querying external services to add context to an observable. 
-                        This is typically automated via <strong>Flow Designer</strong>.
-                    </p>
-                    <h3>Common Enrichment Sources</h3>
-                    <div class="accordion">
-                        <div class="accordion-item open">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">VirusTotal</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p>Query file hashes, URLs, IPs, and domains against VirusTotal's multi-engine analysis. Returns detection ratios, malware family names, and community scores.</p>
-                            </div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">WHOIS / Passive DNS</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p>Look up domain registration details (registrar, creation date, registrant info) and historical DNS resolution data. Useful for identifying newly registered domains often used in phishing campaigns.</p>
-                            </div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">CrowdStrike Falcon</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p>Pull endpoint detection data, threat actor attribution, and adversary group intelligence. Can also be used to push containment actions (isolate host, kill process) back to the endpoint.</p>
-                            </div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">MISP (Open Source)</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p>Query the Malware Information Sharing Platform for community-shared IoCs, threat events, and correlation data. Popular for ISACs and government threat sharing programs.</p>
-                            </div></div>
-                        </div>
-                    </div>
+<section class="content-section" id="stix-taxii">
+<h2>STIX and TAXII</h2>
+<p><strong>STIX</strong> is a shared vocabulary for describing threats. <strong>TAXII</strong> is the protocol for exchanging it. ServiceNow can poll TAXII servers through a profile (<code>sn_ti_taxii_profile</code>) and its collections (<code>sn_ti_taxii_collection</code>). MITRE ATT&amp;CK is loaded as STIX objects, which explains the names of the tables.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>MITRE word</th><th>STIX word</th><th>Table</th></tr></thead><tbody><tr><td>Technique</td><td>Attack pattern</td><td><code>sn_ti_stix2_attack_pattern</code></td></tr>
+<tr><td>Mitigation</td><td>Course of action</td><td><code>sn_ti_stix2_course_of_action</code></td></tr>
+<tr><td>Group</td><td>Intrusion set</td><td><code>sn_ti_stix2_intrusion_set</code></td></tr>
+<tr><td>Software: malware</td><td>Malware</td><td><code>sn_ti_stix2_malware</code></td></tr>
+<tr><td>Software: tool</td><td>Tool</td><td><code>sn_ti_stix2_tool</code></td></tr></tbody></table></div>
+</section>
 
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">Cost Optimization</div>
-                        <p>
-                            Filter out internal observables (private IPs, local MAC addresses, internal domains) 
-                            <strong>before</strong> sending to enrichment APIs. External lookups have API rate 
-                            limits and costs — querying your own 10.x.x.x addresses against VirusTotal wastes 
-                            API calls.
-                        </p>
-                    </div>
-                </section>
-
-                <section class="content-section" id="mitre">
-                    <h2>MITRE ATT&CK Integration</h2>
-                    <p>
-                        ServiceNow includes native integration with the <strong>MITRE ATT&CK</strong> framework, 
-                        allowing you to classify threats using standardized Tactics, Techniques, and Procedures (TTPs).
-                    </p>
-                    <h3>How It Works</h3>
-                    <ul>
-                        <li><strong>Technique database:</strong> The <code>sn_ti_stix2_attack_pattern</code> table contains all MITRE ATT&CK techniques</li>
-                        <li><strong>Incident mapping:</strong> Analysts can associate techniques with security incidents to classify the attack</li>
-                        <li><strong>Auto-extraction:</strong> Detection rules can automatically extract MITRE technique IDs from SIEM alert data</li>
-                        <li><strong>Coverage analysis:</strong> Visualize which ATT&CK techniques your security controls cover (and where gaps exist)</li>
-                        <li><strong>Script Include:</strong> <code>sn_ti.MITREUtil</code> provides programmatic access to add techniques to incidents</li>
-                    </ul>
-
-                    <h3>MITRE ATT&CK Tactics</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead><tr><th>Tactic</th><th>Description</th><th>Example Techniques</th></tr></thead>
-                            <tbody>
-                                <tr><td><strong>Initial Access</strong></td><td>How the attacker got in</td><td>Phishing, Exploit Public App, Valid Accounts</td></tr>
-                                <tr><td><strong>Execution</strong></td><td>Running malicious code</td><td>PowerShell, Command Line, Scripting</td></tr>
-                                <tr><td><strong>Persistence</strong></td><td>Maintaining foothold</td><td>Registry Run Keys, Scheduled Tasks, Boot Kits</td></tr>
-                                <tr><td><strong>Privilege Escalation</strong></td><td>Gaining higher access</td><td>Token Manipulation, Exploiting Vulns, Sudo</td></tr>
-                                <tr><td><strong>Defense Evasion</strong></td><td>Avoiding detection</td><td>Obfuscation, Rootkits, Timestomping</td></tr>
-                                <tr><td><strong>Credential Access</strong></td><td>Stealing credentials</td><td>Keylogging, Brute Force, Credential Dumping</td></tr>
-                                <tr><td><strong>Lateral Movement</strong></td><td>Moving through network</td><td>RDP, SMB, Pass-the-Hash</td></tr>
-                                <tr><td><strong>Exfiltration</strong></td><td>Stealing data</td><td>C2 Channel, Cloud Storage, USB</td></tr>
-                                <tr><td><strong>Impact</strong></td><td>Disruption or destruction</td><td>Ransomware, Data Destruction, DDoS</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section class="content-section" id="feeds">
-                    <h2>Threat Feeds</h2>
-                    <p>
-                        ServiceNow supports ingesting threat data from multiple sources:
-                    </p>
-                    <ul>
-                        <li><strong>Commercial feeds:</strong> Recorded Future, Anomali, ThreatConnect, Mandiant</li>
-                        <li><strong>Open-source feeds:</strong> AlienVault OTX, Abuse.ch, MISP communities</li>
-                        <li><strong>Government/ISAC feeds:</strong> US-CERT, FS-ISAC, MS-ISAC</li>
-                        <li><strong>Internal feeds:</strong> Custom IoC lists from your own threat hunting team</li>
-                    </ul>
-                </section>
-
-                <section class="content-section" id="stix-taxii">
-                    <h2>STIX & TAXII Standards</h2>
-                    <p>
-                        ServiceNow supports the industry-standard <strong>STIX (Structured Threat Information 
-                        Expression)</strong> and <strong>TAXII (Trusted Automated Exchange of Intelligence 
-                        Information)</strong> protocols for threat intelligence sharing.
-                    </p>
-                    <ul>
-                        <li><strong>STIX 2.x:</strong> Data format standard for expressing threat intelligence objects (indicators, attack patterns, malware, threat actors)</li>
-                        <li><strong>TAXII Client:</strong> ServiceNow includes a built-in TAXII client for automated polling of STIX data from TAXII servers</li>
-                        <li><strong>Custom parsers:</strong> Support for TEXT, CSV, and JSON format feeds with configurable mapping rules</li>
-                    </ul>
-                    <div class="info-card info-card--important">
-                        <div class="info-card-title">STIX Tables</div>
-                        <p>
-                            STIX objects are stored in the <code>sn_ti_stix2_*</code> table family. This includes 
-                            <code>sn_ti_stix2_indicator</code>, <code>sn_ti_stix2_attack_pattern</code>, 
-                            <code>sn_ti_stix2_malware</code>, and <code>sn_ti_stix2_threat_actor</code>. 
-                            These tables follow the STIX 2.x specification structure.
-                        </p>
-                    </div>
-                </section>
-
-                <nav class="page-nav">
-                    <a href="/secops/vulnerability-response" class="page-nav-link"><span class="page-nav-label">← Previous</span><span class="page-nav-title">Vulnerability Response</span></a>
-                    <a href="/secops/developer-patterns" class="page-nav-link page-nav-link--next"><span class="page-nav-label">Next →</span><span class="page-nav-title">Developer Patterns & Integrations</span></a>
-                </nav>
-            </div>
-        </div>
-    </main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="tisc-or-classic">
+<h2>Threat Intelligence or TISC?</h2>
+<p>The original application stores data in <code>sn_ti_</code> tables. <strong>Threat Intelligence Security Center</strong> is a newer product with its own <code>sn_sec_tisc_</code> tables, a case workspace, scoring of feeds and an investigation canvas. They can run side by side. Before you write a query, check which one your analysts use.</p>
+</section>

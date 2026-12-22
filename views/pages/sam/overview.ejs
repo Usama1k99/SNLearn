@@ -1,396 +1,119 @@
-<%- include('../../partials/head', { title: 'Overview & Architecture — SAM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'sam' }) %>
+<!-- 1. What is SAM Pro? -->
+<section class="content-section" id="what-is-sam">
+<h2>What SAM answers</h2>
+<p>Counting installed software is easy. SAM answers the harder question: <strong>are you allowed to run it, and are you paying for more than you need?</strong></p>
+<p>Three lists have to agree:</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>List</th><th>Comes from</th><th>Table</th></tr></thead><tbody><tr><td>What is installed or subscribed to</td><td>Discovery, connectors, SaaS integrations</td><td><code>cmdb_sam_sw_install</code>, <code>samp_sw_subscription</code></td></tr>
+<tr><td>What was bought</td><td>Purchase orders, contracts, publisher statements</td><td><code>alm_license</code></td></tr>
+<tr><td>What the rules are</td><td>The licence metric and the publisher’s terms</td><td><code>cmdb_software_product_model</code>, publisher packs</td></tr></tbody></table></div>
+<p><strong>Reconciliation</strong> compares them. The result is your effective licence position: for each product, too few, too many, or right.</p>
+<h3>Why it depends on hardware</h3>
+<p>Much server software is licensed by processor core. Then the number of licences depends on the machine and not on the software: how many cores it has, whether it is virtual, and which host it could move to tomorrow. SAM therefore needs a good CMDB before it needs anything else.</p>
+<h3>Two reasons people do this</h3>
+<div class="feature-grid">
+<div class="feature-card"><h4>Fewer surprises</h4>
+<p>Large publishers have the right to check what you use. A shortfall found by them costs the list price, back maintenance and a bad quarter. Found by you, it is a task.</p>
+</div>
+<div class="feature-card"><h4>Less waste</h4>
+<p>Every company pays for software nobody opens. Leavers keep subscriptions, projects end and licences stay. Taking them back costs almost nothing.</p>
+</div>
+</div>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'sam', moduleLabel: 'SAM', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-            
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#what-is-sam" class="toc-link">What is SAM Pro?</a>
-                    <a href="#evolution" class="toc-link">Evolution & Edition Matrix</a>
-                    <a href="#architecture-stack" class="toc-link">4-Layer Architecture</a>
-                    <a href="#closed-loop-lifecycle" class="toc-link">Closed-Loop Lifecycle</a>
-                    <a href="#publisher-lifecycle" class="toc-link">Publisher Support & Risk</a>
-                    <a href="#business-roi" class="toc-link">Business Value & ROI</a>
-                </nav>
-            </div>
-        </aside>
+<!-- 2. Evolution & Edition Matrix -->
+<section class="content-section" id="evolution">
+<h2>Which SAM are you looking at?</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Basic software asset data</th><th>SAM Professional</th></tr></thead><tbody><tr><td>What you get</td><td>Installs, discovery models, software models and entitlements</td><td>Everything needed to calculate and prove a licence position</td></tr>
+<tr><td>Normalization</td><td>By hand</td><td>Content library, pattern rules and machine-learning suggestions</td></tr>
+<tr><td>Publisher packs</td><td>No</td><td>Adobe, Citrix, IBM, Microsoft, Oracle, SAP, VMware and engineering applications</td></tr>
+<tr><td>Reconciliation</td><td>Simple counts</td><td>Metrics, suites, downgrade rights, virtualization, CALs</td></tr>
+<tr><td>SaaS and SSO</td><td>No</td><td>Integration profiles, usage and reclamation</td></tr>
+<tr><td>Spend detection</td><td>No</td><td>Optional, from finance data</td></tr></tbody></table></div>
+<div class="info-card info-card--warning"><div class="info-card-title">Old table</div><p><code>cmdb_ci_spkg</code> (Software Package) is how software was recorded before SAM. With SAM active, use <code>cmdb_sam_sw_install</code> and <code>cmdb_sam_sw_discovery_model</code>, and leave the old table out of reports.</p></div>
+</section>
 
-        <div class="irm-content">
-            
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a><span class="breadcrumb-sep">›</span><a href="/sam">SAM</a><span class="breadcrumb-sep">›</span><span>Overview & Architecture</span>
-                </div>
-                <h1 class="content-title">SAM Pro <span class="gradient-text">Architecture & Lifecycle</span></h1>
-                <p class="content-subtitle">
-                    ServiceNow Software Asset Management Professional (SAM Pro) is an enterprise-grade, closed-loop engine that reconciles raw discovery data against commercial licensing contracts to eliminate audit penalties and harvest millions in wasted software spend.
-                </p>
-            </div>
+<!-- 3. Architecture Stack -->
+<section class="content-section" id="architecture-stack">
+<h2>What SAM is made of</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Part</th><th>What it does</th><th>Where to look</th></tr></thead><tbody><tr><td>Software Asset Workspace</td><td>The place to work: positions, savings, licence operations, contracts</td><td><strong>Workspaces &gt; Software Asset Workspace</strong></td></tr>
+<tr><td>Content Service</td><td>Sends you the library: names, part numbers, life cycles, downgrade rights</td><td>Weekly downloads</td></tr>
+<tr><td>Normalization</td><td>Turns messy discovered text into one clean product</td><td>Discovery models</td></tr>
+<tr><td>Reconciliation</td><td>Compares installs with rights, using the metric</td><td>Product results</td></tr>
+<tr><td>Reclamation</td><td>Finds what nobody uses and takes it back</td><td>Removal candidates</td></tr>
+<tr><td>Publisher packs</td><td>The special rules of Microsoft, Oracle, IBM, SAP, VMware, Adobe, Citrix, Red Hat</td><td>Plugins, one for each</td></tr>
+<tr><td>SaaS License Management</td><td>Reads users and activity from cloud services</td><td>Integration profiles</td></tr></tbody></table></div>
+<h3>Where the data comes from</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Source</th><th>Good for</th></tr></thead><tbody><tr><td>ServiceNow Discovery</td><td>Servers, databases, virtual machines and clusters</td></tr>
+<tr><td>Agent Client Collector</td><td>Laptops and usage, without another tool</td></tr>
+<tr><td>Service Graph connectors: Microsoft Configuration Manager, Intune, Jamf, Tanium and others</td><td>Devices you already manage elsewhere</td></tr>
+<tr><td>Direct integrations and SSO</td><td>Subscriptions</td></tr>
+<tr><td>Spreadsheets</td><td>Purchases from before you started</td></tr></tbody></table></div>
+<p>Use one source for each group of devices. Two tools that both report the same laptops will count everything twice unless they agree on the serial number.</p>
+</section>
 
-            <!-- 1. What is SAM Pro? -->
-            <section class="content-section" id="what-is-sam">
-                <h2>What is Software Asset Management (SAM)?</h2>
-                <p>
-                    In an enterprise, software is one of the largest single operating expenses and greatest compliance liabilities. Unlike basic inventory scanners that simply count installed binaries, <strong>ServiceNow Software Asset Management Professional (SAM Pro)</strong> provides end-to-end commercial governance across on-premise, virtualized clusters, cloud instances, and SaaS environments.
-                </p>
-                <p>
-                    SAM connects the technical discovery of software from the <strong>Configuration Management Database (CMDB)</strong> with legal procurement records from <strong>Asset Management</strong>. This bridges the language barrier between IT Engineering (who manage servers, virtual machines, and desktops) and Procurement/Finance (who buy license agreements, contracts, and software assurance).
-                </p>
+<!-- 4. Closed-Loop Lifecycle -->
+<section class="content-section" id="closed-loop-lifecycle">
+<h2>How everything connects</h2>
+<div class="diagram-block"><div class="diagram-title">From an install to a decision</div><div class="mermaid">
+graph TD
+  subgraph Used
+    I["Software install&lt;br/&gt;cmdb_sam_sw_install"] --&gt; D["Discovery model&lt;br/&gt;cmdb_sam_sw_discovery_model"]
+    U["Subscription&lt;br/&gt;samp_sw_subscription"]
+  end
+  subgraph Bought
+    P["Purchase order,&lt;br/&gt;contract"] --&gt; E["Entitlement&lt;br/&gt;alm_license"]
+  end
+  D --&gt; M["Software model&lt;br/&gt;cmdb_software_product_model"]
+  E --&gt; M
+  U --&gt; M
+  M --&gt; R{"Reconciliation"}
+  R --&gt; PR["Product result"] --&gt; SR["Software model result"] --&gt; LR["Licence metric result"]
+  SR --&gt; O["Remediation options"]
+  O --&gt; B["Buy"]
+  O --&gt; X["Remove or reclaim"]
+  X -.-&gt; I
+  class M,R key
+</div></div>
+<p>The <strong>software model</strong> sits in the middle. Installs reach it from one side and entitlements from the other. If a product never shows a position, the two sides are pointing at different models. That is the first thing to check, and usually the last.</p>
+<p>The dotted line is what makes it a cycle. A removal is finished only when the next scan no longer finds the software.</p>
+</section>
 
-                <div class="info-card info-card--important">
-                    <div class="info-card-title">The Fundamental SAM Invariant</div>
-                    <p>
-                        Basic inventory tells you <em>what software exists</em> on your network. SAM Pro tells you <strong>what software you are legally entitled to run</strong>, <strong>which specific metric governs consumption</strong> (e.g., Physical Core vs Virtual CPU vs Named User), and <strong>what financial exposure exists if an auditor arrives today</strong>.
-                    </p>
-                </div>
+<!-- 5. Publisher Support & Risk -->
+<section class="content-section" id="publisher-lifecycle">
+<h2>Life cycles and risk</h2>
+<p>Each version has dates after which the publisher does less for you. SAM gets them from the content library and stores them in <code>sam_sw_product_lifecycle</code>.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Phase</th><th>What you still get</th><th>What to do</th></tr></thead><tbody><tr><td>General availability</td><td>Everything</td><td>Use it</td></tr>
+<tr><td>End of support</td><td>Paid help and critical fixes, sometimes</td><td>Plan the upgrade now</td></tr>
+<tr><td>End of extended support</td><td>Whatever you pay extra for</td><td>Finish the upgrade</td></tr>
+<tr><td>End of life</td><td>Nothing</td><td>It should be gone</td></tr></tbody></table></div>
+<p>Old software matters to two teams. For you it is a cost: extended support is expensive. For security it is a hole that will never be closed. Join the life cycle with installs and business applications, and you have one list that both teams, and an auditor, will accept.</p>
+<p>Your own applications have life cycles as well. Add them by hand so that the report is complete.</p>
+</section>
 
-                <div class="grid-2" style="margin-top: 24px;">
-                    <div class="card-basic">
-                        <h4>Hardware (HAM) vs Software (SAM)</h4>
-                        <p>
-                            While Hardware Asset Management (HAM) tracks physical lifecycle, stockrooms, maintenance warranties, and disposal of physical boxes, SAM tracks the intangible intellectual property running atop those boxes. The physical hardware topology (CPU sockets, physical cores, hyperthreading, virtualization clusters) directly dictates the licensing requirements of the software installed on it.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>Common Service Data Model (CSDM)</h4>
-                        <p>
-                            SAM Pro natively integrates with CSDM 4.0. Discovered installations link to Configuration Items (CIs) in the Manage Technical Services domain. Software Models map directly to Application Services and Business Applications, enabling enterprise architects to assess software lifecycle risk on mission-critical business capabilities.
-                        </p>
-                    </div>
-                </div>
-            </section>
+<!-- 6. Business Value & ROI -->
+<section class="content-section" id="business-roi">
+<h2>Making the case</h2>
+<p>Claims about percentages rarely convince a finance team. Four numbers from your own instance do.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Number</th><th>Where it comes from</th></tr></thead><tbody><tr><td>Current exposure</td><td>Total true-up cost on the latest product results</td></tr>
+<tr><td>Money sitting still</td><td>Over-licensed amount on the same results</td></tr>
+<tr><td>Money you can take back</td><td>Potential savings on open removal candidates</td></tr>
+<tr><td>Money already saved</td><td>Closed removal candidates, multiplied by the unit cost, <strong>if the renewal was reduced</strong></td></tr></tbody></table></div>
+<p>That last condition is where many programmes fail. A reclaimed licence saves nothing until you buy one fewer. Start with the renewal calendar: list contracts that end in the next nine months, and work on those products first.</p>
+</section>
 
-            <!-- 2. Evolution & Edition Matrix -->
-            <section class="content-section" id="evolution">
-                <h2>Evolution: Foundation vs SAM Pro vs SAM Enterprise</h2>
-                <p>
-                    ServiceNow's software asset management capabilities have evolved through three distinct evolutionary generations:
-                </p>
+<!-- Page Navigation Footer -->
 
-                <div class="data-table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Capability Dimension</th>
-                                <th>SAM Foundation (Legacy)</th>
-                                <th>SAM Professional (SAM Pro)</th>
-                                <th>SAM Enterprise (Latest)</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Scope & Plugin</strong></td>
-                                <td>Global (<code>com.snc.software_asset_management</code>)</td>
-                                <td>Scoped (<code>com.sn_samp_master</code>)</td>
-                                <td>Scoped Suite (<code>com.sn_sam_ent</code>)</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Content Service</strong></td>
-                                <td>Manual mapping or static patterns</td>
-                                <td>Automated weekly CDN updates (15M+ PPNs & DMAPs)</td>
-                                <td>Machine learning-assisted normalization & crowdsourced telemetry</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Publisher Packs</strong></td>
-                                <td>None (Simple 1:1 counts only)</td>
-                                <td>Specialized engines: Microsoft, Oracle, IBM, VMware, Citrix, SAP</td>
-                                <td>Full on-prem packs + Advanced Cloud & SaaS management</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Licensing Metrics</strong></td>
-                                <td>Per Named User, Per Device only</td>
-                                <td>Physical Core, Virtual Core, PVU, CAL, Processor, Multi-Core Factor</td>
-                                <td>Hybrid Use Benefit (AHUB), Bring Your Own License (BYOL), Container metrics</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Reclamation Automation</strong></td>
-                                <td>Manual task creation</td>
-                                <td>Flow Designer + SCCM/Jamf/Intune spokes for silent uninstallation</td>
-                                <td>Automated Virtual Agent notifications, predictive spend optimization</td>
-                            </tr>
-                            <tr>
-                                <td><strong>SaaS & Cloud Tracking</strong></td>
-                                <td>None</td>
-                                <td>Direct API integrations for 30+ enterprise SaaS apps</td>
-                                <td>Cloud Cost Insights (AWS/Azure compute right-sizing + SaaS tier optimization)</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="info-card info-card--tip">
-                    <div class="info-card-title">Developer Tip: Legacy Tables Warning</div>
-                    <p>
-                        In legacy instances, you may see the table <code>cmdb_ci_spkg</code> (Software Packages). <strong>Do not use this table in modern implementations.</strong> SAM Pro operates strictly on <code>cmdb_sam_sw_install</code> (Software Installations) and <code>cmdb_sam_sw_discovery_model</code>. If legacy packages exist, running the SAM Pro Migration script is mandatory to prevent split-brain inventory counts.
-                    </p>
-                </div>
-            </section>
-
-            <!-- 3. Architecture Stack -->
-            <section class="content-section" id="architecture-stack">
-                <h2>The 4-Layer SAM Architecture Stack</h2>
-                <p>
-                    SAM Pro is engineered as a multi-tier framework that decouples presentation, calculation logic, commercial intelligence, and foundational infrastructure:
-                </p>
-
-                <div class="accordion">
-                    <div class="accordion-item open">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Layer 1: Presentation & Workspaces</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    Configurable modern workspaces give asset managers, enterprise architects, and executives dedicated visibility:
-                                </p>
-                                <ul>
-                                    <li><strong>Software Asset Workspace:</strong> Consolidated command center showing overall compliance position, true-up liabilities, potential cost savings, and normalization scores.</li>
-                                    <li><strong>License Operations Dashboard:</strong> Real-time operational views of unallocated licenses, unnormalized software models, and pending reclamation candidates.</li>
-                                    <li><strong>SaaS License Management Workspace:</strong> Tracking user activity, inactive subscriptions, license tier downgrade candidates, and spend breakdown across Microsoft 365, Salesforce, Adobe, and Zoom.</li>
-                                    <li><strong>Publisher Analytics Dashboards:</strong> Dedicated screens built specifically for vendor audit defense (e.g., Microsoft Core Compliance, Oracle LMS Verified reports).</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Layer 2: Specialized Application & Publisher Packs</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    Generic software engines fail when dealing with complex enterprise vendors. SAM Pro includes specialized Publisher Packs with hardcoded vendor licensing algorithms:
-                                </p>
-                                <ul>
-                                    <li><strong>Microsoft Publisher Pack:</strong> Calculates SQL Server active/passive clustering, Windows Server 8-core per processor and 16-core per host minimums, and Azure Hybrid Benefit (AHUB).</li>
-                                    <li><strong>Oracle Publisher Pack:</strong> Applies the Oracle Processor Core Factor Table (0.5 for Intel/AMD, 0.75, 1.0 for SPARC), evaluates soft vs hard partitioning on VMware, and tracks LMS options in <code>v$option</code>.</li>
-                                    <li><strong>IBM Publisher Pack:</strong> Certified by IBM as a verified alternative to ILMT for calculating Sub-Capacity Processor Value Unit (PVU) and Full-Capacity liability.</li>
-                                    <li><strong>Engineering & Floating License Management:</strong> Connects to FlexNet / FlexLM, DSLS, and Reprise RLM servers to track peak concurrency and denial-of-service events for CAD/simulation tools.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Layer 3: Processing & Calculation Engines</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    High-performance background engines execute scheduled and on-demand heavy computations:
-                                </p>
-                                <ul>
-                                    <li><strong>Normalization Engine:</strong> Real-time and scheduled evaluation matching raw discovery strings against the global Content Delivery Service (CDS).</li>
-                                    <li><strong>Content Delivery Service (CDS):</strong> Cloud-based repository receiving weekly automated updates with millions of Publisher Part Numbers (PPNs), version lifecycles, and Discovery Maps (DMAPs).</li>
-                                    <li><strong>Reconciliation Engine:</strong> Mathematical core that traverses virtualized host topologies, applies license metrics, evaluates downgrade rights trees, and calculates Effective License Positions (ELP).</li>
-                                    <li><strong>Reclamation Engine:</strong> Evaluates client software metering data against reclamation rules to automatically detect unused software and harvest licenses.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Layer 4: CMDB Foundation & Ingestion Infrastructure</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    The foundation relies on enterprise discovery and the Identification & Reconciliation Engine (IRE):
-                                </p>
-                                <ul>
-                                    <li><strong>Service Graph Connectors (SGC):</strong> Certified pipelines for Microsoft SCCM, Jamf Pro, Microsoft Intune, Tanium, and BigFix that populate <code>cmdb_sam_sw_install</code> without CI duplicates.</li>
-                                    <li><strong>Agent Client Collector (ACC-V):</strong> Lightweight ServiceNow agent delivering continuous process usage and installation telemetry.</li>
-                                    <li><strong>Hardware & Topology Tables:</strong> Physical servers, VMware ESXi hosts (<code>cmdb_ci_esx_server</code>), virtual machines, and clusters (<code>cmdb_ci_cluster</code>) provide the physical core and socket metrics.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. Closed-Loop Lifecycle -->
-            <section class="content-section" id="closed-loop-lifecycle">
-                <h2>The End-to-End Closed-Loop Architecture &amp; Data Flow</h2>
-                <p>
-                    Software Asset Management is an ongoing, continuous closed-loop operational discipline. Raw technical discovery, procurement contracts, and SaaS API subscriptions feed directly into the commercial modeling layer and reconciliation engine, cascading through a 4-tier results hierarchy to drive automated license remediation and reclamation:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Canonical SAM Pro Architecture &amp; Closed-Loop Operational Flow</div>
-                    <div class="mermaid">
-                    graph TD
-                        subgraph INGEST_TRACKS ["1. INGESTION, DISCOVERY &amp; PROCURING"]
-                            DISCO["Discovery / Imports<br/>(ServiceNow Discovery / SCCM / Intune)"] --> INSTALL["Software Installation<br/>(cmdb_sam_sw_install)"]
-                            CI["CI / Computer / Server<br/>(cmdb_ci_computer / cmdb_ci_server)"] --> INSTALL
-                            CONTRACTS["Contracts / Purchase Orders<br/>(ast_contract / proc_po)"] --> ENT["Software Entitlements<br/>(alm_license)"]
-                            SAAS_APIS["SaaS Integrations<br/>(M365 / Salesforce / Adobe Spokes)"] --> SUBS["Software Subscriptions<br/>(samp_sw_subscription)"]
-                        end
-
-                        subgraph NORM_BRIDGE ["2. NORMALIZATION &amp; COMMERCIAL MODELING"]
-                            INSTALL -->|Cluster &amp; Hash| DISCO_MODEL["Software Discovery Model<br/>(cmdb_sam_sw_discovery_model)"]
-                            DISCO_MODEL -->|Content Service / PPN / DMAP| SW_MODEL["Software Model Bridge<br/>(cmdb_software_product_model)"]
-                            ENT -->|Entitles Model| SW_MODEL
-                            SUBS -->|Cloud Rights| SW_MODEL
-                        end
-
-                        subgraph RECON_INPUTS ["3. MULTI-TRACK RECONCILIATION ENGINE"]
-                            INSTALL -->|Discovered Installs Demand| RECON{"Reconciliation Engine<br/>(7-Step Metric Calculation)"}
-                            SW_MODEL -->|Licensing Rules &amp; Suites| RECON
-                            ENT -->|Purchased Rights Supply| RECON
-                            SUBS -->|Active Subscriptions| RECON
-                        end
-
-                        subgraph RESULTS_HIERARCHY ["4. 4-TIER RESULTS HIERARCHY &amp; REMEDIATION"]
-                            RECON --> PROD_RES["Product Results<br/>(samp_product_result)"]
-                            PROD_RES --> MODEL_RES["Software Model Results<br/>(samp_software_model_result)"]
-                            MODEL_RES --> METRIC_RES["License Metric Results<br/>(samp_license_metric_result)"]
-                            METRIC_RES --> REMED["Optimization / Remediation Options<br/>(samp_remediation_option)"]
-                        end
-
-                        subgraph HARVESTING ["5. CLOSED-LOOP RECLAMATION &amp; HARVESTING"]
-                            REMED --> RECLAMATION["Reclamation &amp; Harvesting<br/>(samp_sw_reclamation_candidate)"]
-                            RECLAMATION -.->|De-allocate Rights &amp; Trigger Uninstall| INSTALL
-                        end
-
-                        classDef default fill:#161b26,stroke:#334155,stroke-width:1px,color:#f8fafc
-                        classDef blue fill:#161b26,stroke:#3b82f6,stroke-width:2px,color:#f8fafc
-                        classDef green fill:#161b26,stroke:#10b981,stroke-width:2px,color:#f8fafc
-                        classDef purple fill:#161b26,stroke:#8b5cf6,stroke-width:2px,color:#f8fafc
-                        classDef amber fill:#161b26,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-
-                        class DISCO,CI,INSTALL,DISCO_MODEL blue
-                        class CONTRACTS,ENT,SW_MODEL green
-                        class SAAS_APIS,SUBS,RECLAMATION purple
-                        class RECON,PROD_RES,MODEL_RES,METRIC_RES,REMED amber
-                    </div>
-                </div>
-
-                <div class="grid-2" style="margin-top: 24px;">
-                    <div class="info-card">
-                        <div class="info-card-title">1. Three Parallel Ingestion Channels</div>
-                        <p>Raw discovery feeds physical and virtual installations into <code>cmdb_sam_sw_install</code> referencing host CIs. Procurement contracts generate <code>alm_license</code> entitlement rights. Simultaneously, SaaS IntegrationHub Spokes poll cloud provider APIs to populate <code>samp_sw_subscription</code> with active user subscriptions.</p>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">2. Normalization &amp; Software Model Bridge</div>
-                        <p>Installs hash into <code>cmdb_sam_sw_discovery_model</code> and map via the Content Service and Discovery Maps (DMAPs) to canonical <code>cmdb_software_product_model</code> records. Entitlements and SaaS subscriptions bind to the same model, establishing the commercial bridge.</p>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">3. Multi-Track Reconciliation Engine</div>
-                        <p>Rather than evaluating a single isolated table, the 7-step reconciliation engine consumes 4 live inputs: installed software demand, purchased entitlement supply, cloud SaaS subscriptions, and software model licensing rules (downgrade rights, suite parents, and cluster core factors).</p>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">4. 4-Tier Results Cascade &amp; Harvesting</div>
-                        <p>Calculations roll up to <code>samp_product_result</code>, break down by edition in <code>samp_software_model_result</code>, calculate compliance per metric in <code>samp_license_metric_result</code>, and output actionable <code>samp_remediation_option</code> records that drive automated reclamation harvesting.</p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 5. Publisher Support & Risk -->
-            <section class="content-section" id="publisher-lifecycle">
-                <h2>Software Product Lifecycle & Cybersecurity Risk</h2>
-                <p>
-                    SAM is not just about financial licensing; it is a primary defense against enterprise cybersecurity exposure. When a vendor stops releasing security patches for an operating system or database, any server running that software becomes a zero-day vulnerability target.
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Publisher Lifecycle Milestones & Vulnerability Impact</div>
-                    <div class="mermaid">
-                    graph LR
-                        GA["General Availability (GA)<br/>Full Support & Features"] --> EOS["End of Support (EOS)<br/>Maintenance Fixes Only"]
-                        EOS --> EOES["End of Extended Support<br/>Paid Critical Fixes Only"]
-                        EOES --> EOL["End of Life (EOL)<br/>Zero Patches / Severe Risk"]
-
-                        classDef active fill:#1e1e2f,stroke:#10b981,stroke-width:2px,color:#fff
-                        classDef warning fill:#1e1e2f,stroke:#f59e0b,stroke-width:2px,color:#fff
-                        classDef danger fill:#1e1e2f,stroke:#ef4444,stroke-width:2px,color:#fff
-
-                        class GA active
-                        class EOS,EOES warning
-                        class EOL danger
-                    </div>
-                </div>
-
-                <div class="grid-2">
-                    <div class="info-card">
-                        <div class="info-card-title">General Availability (GA)</div>
-                        <p>The product is actively maintained. Vendors release feature updates, functional improvements, bug fixes, and critical security patches regularly.</p>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">End of Support (EOS)</div>
-                        <p>Feature enhancements cease. The vendor only issues security patches and severity-1 bug fixes. IT teams must initiate migration and upgrade planning.</p>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">End of Extended Support (EOES)</div>
-                        <p>Standard support is terminated. Receiving critical security hotfixes requires high-cost custom vendor maintenance contracts (e.g., Microsoft Extended Security Updates).</p>
-                    </div>
-                    <div class="info-card info-card--danger">
-                        <div class="info-card-title">End of Life (EOL)</div>
-                        <p>All support permanently terminates. No security vulnerabilities are patched. Running EOL software triggers immediate compliance failures in ISO 27001, SOC 2, and PCI-DSS audits.</p>
-                    </div>
-                </div>
-
-                <div class="info-card info-card--important" style="margin-top: 20px;">
-                    <div class="info-card-title">Integration with Vulnerability Response (VR)</div>
-                    <p>
-                        In unified ServiceNow deployments, SAM Pro shares product lifecycle dates with <strong>Security Operations (SecOps) Vulnerability Response</strong>. When a Common Vulnerabilities and Exposures (CVE) alert arrives for an application that SAM marks as EOL, the risk score automatically escalates to Critical because no vendor patch will ever be published.
-                    </p>
-                </div>
-            </section>
-
-            <!-- 6. Business Value & ROI -->
-            <section class="content-section" id="business-roi">
-                <h2>The Two Pillars of Business Value & Executive ROI</h2>
-                <p>
-                    SAM programs justify their investment by simultaneously addressing two opposing financial forces: mitigating catastrophic audit penalties and slashing everyday software waste.
-                </p>
-
-                <div class="side-by-side">
-                    <div class="card-basic">
-                        <h3 style="color: #ef4444; margin-bottom: 8px;">Pillar 1: Audit Defense (True-Up Risk)</h3>
-                        <p>
-                            Major software vendors (Microsoft, Oracle, IBM, SAP) conduct aggressive contractual audits. When an auditor discovers that your developers spun up 30 virtualized SQL Server instances across an unsegmented 64-core VMware cluster without licenses, the resulting penalty includes full back-dated license fees, plus maintenance penalties running into millions of dollars.
-                        </p>
-                        <p>
-                            SAM Pro gives internal license managers identical visibility to the vendor's audit team, allowing you to identify shortfalls and remediate them before the audit notification letter arrives.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h3 style="color: #10b981; margin-bottom: 8px;">Pillar 2: Continuous Spend Optimization</h3>
-                        <p>
-                            The average enterprise wastes 25% to 35% of its annual software budget on "shelfware" — licenses purchased for employees who have left the company, changed roles, or simply haven't launched the software in months.
-                        </p>
-                        <p>
-                            Through automated Reclamation Rules and SaaS user activity tracking, SAM Pro reclaims dormant licenses and reallocates them to new onboarding employees, eliminating the need to purchase additional licenses during contract renewals.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Home</span>
-                    <span class="page-nav-title">Platform Hub</span>
-                </a>
-                <a href="/sam/data-model" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Master Data Model &amp; Tables</span>
-                </a>
-            </nav>
-    
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="roles-and-jobs">
+<h2>Roles and the weekly rhythm</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Role</th><th>For</th></tr></thead><tbody><tr><td><code>sam_user</code></td><td>Working with everything except administration</td></tr>
+<tr><td><code>sam_admin</code></td><td>Imports, reconciliation, custom products, reclamation rules, content service</td></tr>
+<tr><td><code>sam_integrator</code></td><td>SaaS and SSO integration profiles</td></tr>
+<tr><td><code>sam_developer</code></td><td>Scripts, for trained administrators</td></tr>
+<tr><td><code>sam_spend_import</code></td><td>Loading finance data for spend detection</td></tr>
+<tr><td>When</td><td>Do this</td></tr>
+<tr><td>Daily</td><td>Discovery and SaaS integrations run</td></tr>
+<tr><td>Weekly</td><td>Content updates, normalization, then reconciliation</td></tr>
+<tr><td>Weekly</td><td>Work the list of unnormalized models, starting with the most installs</td></tr>
+<tr><td>Monthly</td><td>Review removal candidates and unrecognized subscription identifiers</td></tr>
+<tr><td>Before a renewal</td><td>Freeze a licence position report and agree it with procurement</td></tr></tbody></table></div>
+</section>

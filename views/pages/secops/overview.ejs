@@ -1,297 +1,98 @@
-<%- include('../../partials/head', { title: 'Overview & Architecture — SecOps | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'secops' }) %>
+<section class="content-section" id="what-is-secops">
+<h2>What SecOps does</h2>
+<p>Security teams already have good tools that <strong>find</strong> things: a SIEM, endpoint protection, scanners. What they usually lack is a good way to get things <strong>done</strong> afterwards. Findings go into spreadsheets, and requests to IT go into email.</p>
+<p>Security Operations is that second half. It takes in alerts and findings, adds what the CMDB knows, decides what is urgent, and gives the work to the right team with a date.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Somebody says</th><th>Product</th><th>Record</th></tr></thead><tbody><tr><td>“We are being attacked.”</td><td>Security Incident Response</td><td><code>sn_si_incident</code></td></tr>
+<tr><td>“This could be attacked.”</td><td>Vulnerability Response</td><td><code>sn_vul_vulnerable_item</code></td></tr>
+<tr><td>“This is set up unsafely.”</td><td>Configuration Compliance</td><td><code>sn_vulc_result</code></td></tr>
+<tr><td>“Is this address known to be bad?”</td><td>Threat Intelligence</td><td><code>sn_ti_observable</code></td></tr></tbody></table></div>
+<p>It replaces none of your detection tools. If a scanner misses something, SecOps does not know about it either.</p>
+</section>
 
-<main class="irm-page">
-        <div class="irm-page-layout">
-            <aside class="irm-sidebar">
-                <%- include('../../partials/sidebar-nav', { module: 'secops', moduleLabel: 'SecOps', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-                <div class="sidebar-section toc-section">
-                    <div class="sidebar-label">On This Page</div>
-                    <nav class="sidebar-nav">
-                        <a href="#what-is-secops" class="toc-link">What is SecOps?</a>
-                        <a href="#soar" class="toc-link">SOAR Capabilities</a>
-                        <a href="#architecture" class="toc-link">Architecture Layers</a>
-                        <a href="#core-modules" class="toc-link">Core Modules</a>
-                        <a href="#cmdb-context" class="toc-link">CMDB Business Context</a>
-                        <a href="#lifecycle-diagram" class="toc-link">End-to-End Lifecycle</a>
-                    </nav>
-                </div>
-            </aside>
+<section class="content-section" id="soar">
+<h2>Orchestration, automation, response</h2>
+<p>People call this kind of product a SOAR. The three words mean different things.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Word</th><th>Means</th><th>Example</th></tr></thead><tbody><tr><td>Orchestration</td><td>Tools work together</td><td>One button asks the firewall, the mail gateway and the endpoint product to block the same address</td></tr>
+<tr><td>Automation</td><td>Steps happen without a person</td><td>Every new file hash is looked up in three services</td></tr>
+<tr><td>Response</td><td>People follow a plan and leave a record</td><td>A phishing playbook with nine steps</td></tr></tbody></table></div>
+<h3>What to automate first</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Safe from the first day</th><th>Only with a person’s approval</th><th>Leave to people</th></tr></thead><tbody><tr><td>Looking things up</td><td>Blocking an address for everyone</td><td>Deciding whether it is an attack</td></tr>
+<tr><td>Finding who else received the email</td><td>Isolating a server</td><td>Telling customers</td></tr>
+<tr><td>Joining duplicates</td><td>Disabling an account</td><td>Calling the police</td></tr></tbody></table></div>
+<p>A wrong lookup costs nothing. A wrongly isolated payment server is an outage that you caused yourself.</p>
+</section>
 
-            <div class="irm-content">
-                <div class="content-header">
-                    <div class="breadcrumb">
-                        <a href="/">Home</a>
-                        <span class="breadcrumb-sep">›</span>
-                        <a href="/secops">SecOps</a>
-                        <span class="breadcrumb-sep">›</span>
-                        <span>Overview & Architecture</span>
-                    </div>
-                    <h1 class="content-title">Overview & <span class="gradient-text">Architecture</span></h1>
-                    <p class="content-subtitle">
-                        Understand what SecOps is, how it functions as a SOAR platform, and how its 
-                        layered architecture bridges security tools with IT operations on the Now Platform.
-                    </p>
-                </div>
+<section class="content-section" id="architecture">
+<h2>How the parts connect</h2>
+<div class="diagram-block"><div class="diagram-title">In, through and out</div><div class="mermaid">
+graph LR
+  S["SIEM, endpoint,&lt;br/&gt;email reports"] --&gt; SI["Security incident"]
+  V["Vulnerability&lt;br/&gt;scanners"] --&gt; VI["Vulnerable item"]
+  C["Configuration&lt;br/&gt;scanners"] --&gt; CC["Test result"]
+  T["Threat feeds"] --&gt; O["Observables"]
+  O --- SI
+  CM["CMDB"] --- SI
+  CM --- VI
+  CM --- CC
+  SI --&gt; RT["Response tasks"]
+  VI --&gt; RE["Remediation tasks"]
+  CC --&gt; RE
+  RT --&gt; IT["IT teams"]
+  RE --&gt; CH["Change"] --&gt; IT
+  class CM key
+</div></div>
+<p>Everything shares <strong>Security Support Common</strong> (<code>sn_sec_cmn_</code>): integrations and their runs, risk score settings, and <strong>capabilities</strong>. A capability is an action without a product name, such as “Isolate Host”. A playbook asks for the capability, and whichever product you have installed carries it out. Change your endpoint product, and the playbook stays the same.</p>
+</section>
 
-                <section class="content-section" id="what-is-secops">
-                    <h2>What is SecOps?</h2>
-                    <p>
-                        <strong>ServiceNow Security Operations (SecOps)</strong> is a platform that bridges the gap 
-                        between IT security teams and IT operations by orchestrating and automating incident and 
-                        vulnerability management workflows.
-                    </p>
-                    <p>
-                        SecOps does <strong>not replace</strong> your existing security tools (SIEM, vulnerability 
-                        scanners, EDR, firewalls). Instead, it acts as a central <strong>orchestration layer</strong> 
-                        that ingests data from these disparate tools, enriches it with business context from the 
-                        CMDB, and triggers automated, prioritized workflows.
-                    </p>
-                    <div class="info-card info-card--important">
-                        <div class="info-card-title">Key Mental Model</div>
-                        <p>
-                            Think of SecOps as the "air traffic control" for your security ecosystem. Your SIEM 
-                            detects threats, your scanners find vulnerabilities, your EDR monitors endpoints — 
-                            SecOps coordinates the response across all of them and connects it to the business 
-                            context of what's actually at risk.
-                        </p>
-                    </div>
-                </section>
+<section class="content-section" id="core-modules">
+<h2>The products</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Product</th><th>Best thing about it</th><th>Start here</th></tr></thead><tbody><tr><td>Security Incident Response</td><td>One record, one timeline, strict access</td><td><a href="/secops/sir-lifecycle">Security incidents</a></td></tr>
+<tr><td>Vulnerability Response</td><td>Thousands of findings become a few tasks with owners</td><td><a href="/secops/vulnerability-response">Vulnerabilities</a></td></tr>
+<tr><td>Configuration Compliance</td><td>The same, for unsafe settings</td><td><a href="/secops/configuration-compliance">Configuration</a></td></tr>
+<tr><td>Threat Intelligence, and TISC</td><td>Remembers what you have seen before</td><td><a href="/secops/threat-intelligence">Threat intelligence</a></td></tr>
+<tr><td>Application and Container Vulnerability Response</td><td>The same model for code and images</td><td><a href="/secops/data-model">Data model</a></td></tr>
+<tr><td>Security Exposure Management</td><td>One workspace for all kinds of finding</td><td></td></tr></tbody></table></div>
+<p>Vulnerability Response is usually the first to pay for itself. It needs only a scanner and a reasonable CMDB. Incident response needs people who are ready to use it.</p>
+</section>
 
-                <section class="content-section" id="soar">
-                    <h2>SOAR Capabilities</h2>
-                    <p>
-                        SecOps functions as a full <strong>SOAR (Security Orchestration, Automation, and Response)</strong> 
-                        platform with three pillars:
-                    </p>
+<section class="content-section" id="cmdb-context">
+<h2>Why the CMDB decides everything</h2>
+<p>A scanner says “10.2.0.11 has CVE-2026-20417”. The CMDB says that this is <code>web-01</code>, that it runs the customer portal, that Web Operations looks after it, and that it was changed on Tuesday. Only the second sentence tells you what to do.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>The CMDB gives</th><th>SecOps uses it to</th></tr></thead><tbody><tr><td>Business criticality</td><td>Raise or lower the risk score</td></tr>
+<tr><td>Support group</td><td>Assign the work</td></tr>
+<tr><td>Service relationships</td><td>Say who will notice</td></tr>
+<tr><td>Internet facing, or data class</td><td>Raise the score again</td></tr>
+<tr><td>Recent changes</td><td>Explain what happened</td></tr></tbody></table></div>
+<p>If one in five findings cannot be matched to a CI, one in five has no owner and will not be fixed. Measure that share first. See <a href="/secops/vulnerability-response#ci-matching">matching assets</a>.</p>
+</section>
 
-                    <div class="tabs-container">
-                        <div class="tabs-header">
-                            <button class="tab-btn active" data-tab="tab-orchestration">Orchestration</button>
-                            <button class="tab-btn" data-tab="tab-automation">Automation</button>
-                            <button class="tab-btn" data-tab="tab-response">Response</button>
-                        </div>
-                        <div class="tab-panel active" id="tab-orchestration">
-                            <h3>Security Orchestration</h3>
-                            <p>
-                                Connects your entire security ecosystem into a single pane of glass. SIEM alerts, 
-                                vulnerability scan results, EDR detections, and threat intelligence feeds all flow 
-                                into SecOps, correlated against your CMDB.
-                            </p>
-                            <ul>
-                                <li><strong>Pre-built connectors</strong> for Splunk, QRadar, CrowdStrike, Qualys, Tenable, and 50+ tools</li>
-                                <li><strong>IntegrationHub</strong> for custom REST-based integrations</li>
-                                <li><strong>Bidirectional sync</strong> — actions taken in SecOps can be pushed back to source tools</li>
-                            </ul>
-                        </div>
-                        <div class="tab-panel" id="tab-automation">
-                            <h3>Security Automation</h3>
-                            <p>
-                                Replaces manual, repetitive tasks with automated playbooks. This reduces Mean Time 
-                                to Respond (MTTR) and frees analysts for higher-value work.
-                            </p>
-                            <ul>
-                                <li><strong>Alert triage:</strong> Auto-prioritize based on CMDB business criticality</li>
-                                <li><strong>Data enrichment:</strong> Auto-query VirusTotal, WHOIS, passive DNS for observables</li>
-                                <li><strong>Containment actions:</strong> Auto-isolate hosts, block IPs, disable accounts</li>
-                                <li><strong>Notification routing:</strong> Auto-notify stakeholders based on affected services</li>
-                            </ul>
-                        </div>
-                        <div class="tab-panel" id="tab-response">
-                            <h3>Security Response</h3>
-                            <p>
-                                Structured, auditable response workflows with full accountability. Every action 
-                                is logged, every decision is traceable, and every response follows organizational policy.
-                            </p>
-                            <ul>
-                                <li><strong>Playbook-driven:</strong> Guided task sequences for different incident types</li>
-                                <li><strong>Multi-team collaboration:</strong> Security, IT, legal, and PR working in one record</li>
-                                <li><strong>SLA tracking:</strong> Built-in SLA management for response time commitments</li>
-                                <li><strong>Post-incident review:</strong> Structured PIR with knowledge article generation</li>
-                            </ul>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="content-section" id="architecture">
-                    <h2>Architecture Layers</h2>
-                    <p>
-                        SecOps architecture mirrors the Now Platform's layered approach, with security-specific 
-                        modules built on top of the shared platform foundation.
-                    </p>
-
-                    <div class="diagram-block">
-                        <div class="diagram-title">SecOps Architecture Stack</div>
-                        <div style="display: flex; flex-direction: column; gap: 12px; align-items: center;">
-                            <div class="flow-step" style="width: 90%; max-width: 500px; background: rgba(16, 185, 129, 0.12); border-color: #10b981;">
-                                <span class="flow-step-label">Analyst Experience</span>
-                                <span class="flow-step-desc" style="max-width: 400px;">SIR Workspace · VR Dashboard · Threat Intel Center · Security Posture</span>
-                            </div>
-                            <span class="flow-arrow">↕</span>
-                            <div class="flow-step" style="width: 90%; max-width: 500px; background: rgba(52, 211, 153, 0.08); border-color: #34d399;">
-                                <span class="flow-step-label">Security Applications</span>
-                                <span class="flow-step-desc" style="max-width: 400px;">Security Incident Response · Vulnerability Response · Threat Intelligence</span>
-                            </div>
-                            <span class="flow-arrow">↕</span>
-                            <div class="flow-step" style="width: 90%; max-width: 500px;">
-                                <span class="flow-step-label">Orchestration & Integration</span>
-                                <span class="flow-step-desc" style="max-width: 400px;">IntegrationHub · Flow Designer · Playbooks · REST APIs · SIEM/Scanner Connectors</span>
-                            </div>
-                            <span class="flow-arrow">↕</span>
-                            <div class="flow-step" style="width: 90%; max-width: 500px; background: rgba(100, 116, 139, 0.08);">
-                                <span class="flow-step-label">Now Platform Foundation</span>
-                                <span class="flow-step-desc" style="max-width: 400px;">CMDB · Workflow Engine · AI/ML · Task Management · Reporting · ACLs</span>
-                            </div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="content-section" id="core-modules">
-                    <h2>Core Modules</h2>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Module</th>
-                                    <th>Purpose</th>
-                                    <th>Key Tables</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>Security Incident Response (SIR)</strong></td>
-                                    <td>Manages the full lifecycle of security incidents from detection to post-incident review</td>
-                                    <td><code>sn_si_incident</code></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Vulnerability Response (VR)</strong></td>
-                                    <td>Identifies, prioritizes, and remediates vulnerabilities across infrastructure</td>
-                                    <td><code>sn_vul_vulnerable_item</code>, <code>sn_vul_entry</code></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Threat Intelligence (TI)</strong></td>
-                                    <td>Aggregates threat data, manages IoCs, maps to MITRE ATT&CK framework</td>
-                                    <td><code>sn_ti_observable</code>, <code>sn_ti_stix2_*</code></td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Configuration Compliance</strong></td>
-                                    <td>Monitors system configurations against security baselines and benchmarks</td>
-                                    <td><code>sn_ccm_*</code></td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section class="content-section" id="cmdb-context">
-                    <h2>CMDB Business Context</h2>
-                    <p>
-                        The secret weapon of SecOps is <strong>CMDB integration</strong>. When a vulnerability 
-                        scanner reports a finding or a SIEM generates an alert, SecOps doesn't just show you 
-                        the technical details — it shows you the <em>business impact</em>.
-                    </p>
-                    <ul>
-                        <li><strong>Asset ownership:</strong> Which team owns the affected server?</li>
-                        <li><strong>Service mapping:</strong> Which business services depend on this CI?</li>
-                        <li><strong>Business criticality:</strong> Is this a Tier 1 production system or a dev sandbox?</li>
-                        <li><strong>Change history:</strong> Were there recent changes that could be related?</li>
-                    </ul>
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">Developer Tip</div>
-                        <p>
-                            The quality of your CMDB directly impacts the value of SecOps. If your CMDB has 
-                            incomplete or outdated CI records, SecOps can't properly prioritize incidents or 
-                            route remediation tasks. Invest in CMDB hygiene before rolling out SecOps.
-                        </p>
-                    </div>
-                </section>
-
-                <!-- Lifecycle Diagram -->
+<!-- Lifecycle Diagram -->
                 <section class="content-section" id="lifecycle-diagram">
-                    <h2>End-to-End Lifecycle Diagram</h2>
-                    <p>
-                        This flowchart illustrates the complete SecOps lifecycle — from raw event detection 
-                        and vulnerability scanning, through intelligence enrichment, prioritized response, and 
-                        post-incident review.
-                    </p>
-                    <div class="diagram-block">
-                        <div class="diagram-title">End-to-End SecOps Lifecycle Architecture</div>
-                        <div class="mermaid">
-                        graph TD
-                            classDef ingest fill:#1e1e2f,stroke:#10b981,stroke-width:2px,color:#fff
-                            classDef enrich fill:#1e1e2f,stroke:#3b82f6,stroke-width:2px,color:#fff
-                            classDef sir fill:#1e1e2f,stroke:#ef4444,stroke-width:2px,color:#fff
-                            classDef vr fill:#1e1e2f,stroke:#f59e0b,stroke-width:2px,color:#fff
-                            classDef auto fill:#1e1e2f,stroke:#8b5cf6,stroke-width:2px,color:#fff
-                            
-                            subgraph "1. Detection & Ingestion"
-                            A[SIEM / EDR<br/>Threat Alerts]:::ingest --> B[Security Incident<br/>Creation]:::sir
-                            C[Vulnerability Scanner<br/>Qualys, Tenable]:::ingest --> D[Vulnerable Items<br/>Creation]:::vr
-                            end
-                            
-                            subgraph "2. Context & Enrichment"
-                            B --> E{CMDB Lookup<br/>Business Context}:::enrich
-                            D --> E
-                            
-                            B --> F[Threat Intel Lookups<br/>VirusTotal, CrowdStrike]:::enrich
-                            F --> G[Extract Observables<br/>IPs, Domains, Hashes]:::enrich
-                            end
-                            
-                            subgraph "3. Prioritization & Orchestration"
-                            E --> H[Risk Scoring &<br/>Prioritization]:::auto
-                            G --> H
-                            
-                            H --> I{Workflow Type}:::auto
-                            I -->|Active Threat| J[SIR Playbooks<br/>Flow Designer]:::sir
-                            I -->|Vulnerability| K[VR Grouping Rules<br/>Remediation Tasks]:::vr
-                            end
-                            
-                            subgraph "4. Response & Remediation"
-                            J --> L[Containment<br/>Block IPs, Isolate Host]:::sir
-                            J --> M[Eradication<br/>Remove Malware]:::sir
-                            
-                            K --> N[Patching / Configuration<br/>IT Operations]:::vr
-                            N --> O[Rescan Trigger<br/>Verify Fix]:::vr
-                            O -->|Passed| P((Closed)):::vr
-                            end
-                            
-                            subgraph "5. Post-Incident"
-                            L --> Q[Recovery<br/>Restore Services]:::sir
-                            M --> Q
-                            Q --> R[Post-Incident Review<br/>Knowledge Base]:::sir
-                            R --> P
-                            end
+<h2>Two loops</h2>
+<div class="diagram-block"><div class="diagram-title">Attacks and weaknesses</div><div class="mermaid">
+graph TD
+  subgraph When something is happening
+    A["Alert"] --&gt; B["Security incident"] --&gt; C["Analyse"] --&gt; D["Contain"] --&gt; E["Eradicate"] --&gt; F["Recover"] --&gt; G["Review"]
+  end
+  subgraph Before something happens
+    H["Scan"] --&gt; I["Vulnerable items"] --&gt; J["Remediation task"] --&gt; K["Change and patch"] --&gt; L["Scan again"]
+    L --&gt; H
+  end
+  G --&gt;|"what let them in?"| I
+  I --&gt;|"being exploited here?"| B
+  class G,L key
+</div></div>
+<p>The two arrows between them are worth more than anything else on this page. When a review finds that an attack used a known flaw, that flaw moves to the top of the list. When a scan finds a flaw that is being exploited in the wild, somebody looks for signs of it in the logs.</p>
+<p>The <a href="/secops/simulator">record simulator</a> shows one incident crossing from the first loop into the second.</p>
+</section>
 
-                            click A "/secops/developer-patterns#siem-integration"
-                            click B "/secops/sir-lifecycle#sir-overview"
-                            click C "/secops/vulnerability-response#scanner-integration"
-                            click D "/secops/vulnerability-response#vi-lifecycle"
-                            click E "/secops/overview#cmdb-context"
-                            click F "/secops/threat-intelligence#enrichment"
-                            click G "/secops/threat-intelligence#observables"
-                            click H "/secops/vulnerability-response#risk-scoring"
-                            click I "/secops/sir-lifecycle#process-defs"
-                            click J "/secops/sir-lifecycle#playbooks"
-                            click K "/secops/vulnerability-response#grouping"
-                            click L "/secops/sir-lifecycle#lifecycle"
-                            click M "/secops/sir-lifecycle#lifecycle"
-                            click N "/secops/vulnerability-response#vi-lifecycle"
-                            click O "/secops/vulnerability-response#vi-lifecycle"
-                            click Q "/secops/sir-lifecycle#lifecycle"
-                            click R "/secops/sir-lifecycle#pir"
-                        </div>
-                    </div>
-                </section>
-
-                <nav class="page-nav">
-                    <div></div>
-                    <a href="/secops/data-model" class="page-nav-link page-nav-link--next">
-                        <span class="page-nav-label">Next →</span>
-                        <span class="page-nav-title">Data Model & Key Tables</span>
-                    </a>
-                </nav>
-            </div>
-        </div>
-    </main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="families">
+<h2>Table families at a glance</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Prefix</th><th>Product</th><th>Main record</th></tr></thead><tbody><tr><td><code>sn_si_</code></td><td>Security Incident Response</td><td><code>sn_si_incident</code></td></tr>
+<tr><td><code>sn_vul_</code></td><td>Vulnerability Response</td><td><code>sn_vul_vulnerable_item</code></td></tr>
+<tr><td><code>sn_vulc_</code></td><td>Configuration Compliance</td><td><code>sn_vulc_result</code></td></tr>
+<tr><td><code>sn_ti_</code></td><td>Threat Intelligence</td><td><code>sn_ti_observable</code></td></tr>
+<tr><td><code>sn_sec_tisc_</code></td><td>Threat Intelligence Security Center</td><td><code>sn_sec_tisc_case</code></td></tr>
+<tr><td><code>sn_sec_cmn_</code></td><td>Shared by all of them</td><td><code>sn_sec_cmn_src_ci</code>, <code>sn_sec_cmn_capability</code></td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Recent releases</div><p>ServiceNow is bringing vulnerabilities, configuration findings, application and cloud findings together in Security Exposure Management. The tables here stay underneath, and the workspace above them is changing.</p></div>
+</section>

@@ -1,0 +1,70 @@
+<section class="content-section" id="what-it-does">
+<h2>What it does</h2>
+<p>Vulnerability Response asks whether software has a known flaw. <strong>Configuration Compliance</strong> asks whether systems are set up the way you decided they should be: password length, audit logging, open ports, disabled services. Your scanner runs the tests. ServiceNow imports the results, works out who owns each failure, ranks them, and tracks the fix.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Vulnerability Response</th><th>Configuration Compliance</th></tr></thead><tbody><tr><td>Finds</td><td>Missing patches, known flaws</td><td>Wrong settings</td></tr>
+<tr><td>Fixed by</td><td>Updating software</td><td>Changing a setting</td></tr>
+<tr><td>Definition comes from</td><td>NVD and scanner vendors</td><td>Benchmarks such as CIS, and your own policy</td></tr>
+<tr><td>Unit of work</td><td><code>sn_vul_vulnerable_item</code></td><td><code>sn_vulc_result</code></td></tr>
+<tr><td>Typical trend</td><td>Falls after patching, rises with new disclosures</td><td>Drifts slowly unless it is enforced</td></tr></tbody></table></div>
+</section>
+
+<section class="content-section" id="how-data-fits">
+<h2>How the data fits together</h2>
+<div class="diagram-block"><div class="diagram-title">Tests, groups and results</div><div class="mermaid">
+graph TD
+    AS["sn_vulc_auth_src&lt;br/&gt;(CIS, NIST…)"] --&gt; CT["sn_vulc_citation"]
+    CT --&gt; T["sn_vulc_test&lt;br/&gt;(configuration test)"]
+    P["sn_vulc_policy&lt;br/&gt;(test group)"] --&gt; PT["sn_vulc_policy_test"] --&gt; T
+    TE["sn_vulc_technology"] --&gt; T
+    T --&gt; R["sn_vulc_result&lt;br/&gt;(one test on one CI)"]
+    CI["cmdb_ci"] --&gt; R
+    R --&gt; G["sn_vulc_result_group&lt;br/&gt;(remediation task)"]
+    R --&gt; H["sn_vulc_result_history"]
+    class R,T key
+</div></div>
+<ul><li>A <strong>test</strong> is a single check: “Minimum password length is 14 or more”.</li><li>A <strong>test group</strong> is usually one benchmark for one platform. The table is called <code>sn_vulc_policy</code>, because that is what most scanners call it.</li><li>A <strong>test result</strong> is that test on one CI. It passes or fails, and it keeps the expected and actual values.</li></ul>
+</section>
+
+<section class="content-section" id="from-import-to-fix">
+<h2>From import to fix</h2>
+<div class="flow-container">
+<div class="flow-step"><div class="flow-step-label">Import</div><div class="flow-step-desc">The integration loads tests, groups and results</div></div>
+<div class="flow-step"><div class="flow-step-label">Match</div><div class="flow-step-desc">Hosts are matched to CIs, using the same lookup rules as vulnerabilities</div></div>
+<div class="flow-step"><div class="flow-step-label">Score</div><div class="flow-step-desc">Calculators set a risk score</div></div>
+<div class="flow-step"><div class="flow-step-label">Assign</div><div class="flow-step-desc">Assignment rules pick the owning group</div></div>
+<div class="flow-step"><div class="flow-step-label">Group</div><div class="flow-step-desc">Rules bundle failures into remediation tasks</div></div>
+<div class="flow-step"><div class="flow-step-label">Fix and confirm</div><div class="flow-step-desc">The next scan reports a pass, and the result closes</div></div>
+</div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Step</th><th>Table that controls it</th></tr></thead><tbody><tr><td>Score</td><td><code>sn_vulc_calculator_group</code></td></tr>
+<tr><td>Assign</td><td><code>sn_vulc_assignment_rule</code></td></tr>
+<tr><td>Group</td><td><code>sn_vulc_grouping_rule</code></td></tr>
+<tr><td>Target date</td><td><code>sn_vulc_ttr_rule</code></td></tr>
+<tr><td>Approval to defer</td><td><code>sn_vulc_state_change_approval</code></td></tr></tbody></table></div>
+</section>
+
+<section class="content-section" id="grouping-that-works">
+<h2>Grouping failures sensibly</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Group by</th><th>You get</th><th>Good when</th></tr></thead><tbody><tr><td>Test and assignment group</td><td>“Fix password length on your 220 servers”</td><td>Settings are managed centrally, for example by group policy</td></tr>
+<tr><td>CI</td><td>“Fix 14 settings on this server”</td><td>Servers are managed one at a time</td></tr>
+<tr><td>Technology and assignment group</td><td>“Bring your Linux estate up to the benchmark”</td><td>You are starting out</td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Fix the template first</div><p>If one test fails on 220 servers, the problem is the build image or the policy, and not 220 servers. Correct the source, then let the next scan clear the results.</p></div>
+</section>
+
+<section class="content-section" id="with-irm">
+<h2>Turning results into evidence</h2>
+<p>With IRM installed, configuration tests can be linked to control objectives (<code>sn_compliance_control_objective_item</code>). A failing test then marks the matching control non compliant, and a passing one is evidence nobody had to collect.</p>
+<ol><li>Link the test group to the policy it supports.</li><li>Link each test to a control objective.</li><li>Make sure the CIs exist as entities.</li><li>Let failures raise issues, with one issue per control and not one per result.</li></ol>
+</section>
+
+<section class="content-section" id="compliance-exceptions">
+<h2>Exceptions</h2>
+<p>Some failures are intentional. An old application may need a protocol the benchmark forbids. Record it as a deferral with an end date and a compensating control, not by switching the test off. Switching it off hides the same mistake everywhere else.</p>
+</section>
+
+<section class="content-section" id="compliance-pitfalls">
+<h2>What usually goes wrong</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Mistake</th><th>What happens</th><th>Instead</th></tr></thead><tbody><tr><td>Importing every benchmark</td><td>400,000 failures and no action</td><td>Start with one benchmark and one platform</td></tr>
+<tr><td>Taking the benchmark as it comes</td><td>Endless arguments about settings you do not want</td><td>Decide your own baseline first, and record why it differs</td></tr>
+<tr><td>Reporting percent passed</td><td>A hundred trivial passes hide one serious failure</td><td>Report failures weighted by risk</td></tr>
+<tr><td>Treating it as a yearly audit</td><td>Settings drift back</td><td>Watch the history table for tests that keep failing</td></tr></tbody></table></div>
+</section>

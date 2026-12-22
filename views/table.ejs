@@ -1,0 +1,77 @@
+<%
+    const out = t.fields.filter(f => f.target);
+    const uniq = (a, k) => a.filter((x, i) => a.findIndex(y => y[k] === x[k]) === i);
+    const ins = uniq(t.refsIn, 'table');
+    const show = v => String(v == null ? '' : v).replace(/^@[a-z0-9_]+:/, '').replace(/^[^|]*\|/, '');
+    const targets = uniq(out, 'target').map(f => ({ target: f.target, via: out.filter(x => x.target === f.target).map(x => x.column || x.label).join(', ') }));
+%>
+<%- include('partials/top', { lineId: t.module }) %>
+<main class="hub one" id="main">
+    <p class="crumbs"><a href="/tables">Table index</a> / <a href="<%= module.url %>"><%= module.name %></a> / <%= t.area %></p>
+    <header class="hub-head">
+        <h1><%= t.label %></h1>
+        <p class="tech"><code id="techName"><%= t.name %></code><button type="button" class="quiet" data-copy="#techName">Copy name</button></p>
+        <p class="lead"><%= t.what %></p>
+    </header>
+
+    <% if (ins.length || out.length || t.ext || t.children.length) { %>
+    <section class="rel" aria-labelledby="relTitle">
+        <h2 id="relTitle">Relationships</h2>
+        <div class="rel-map">
+            <div class="rel-col">
+                <h3>Points here</h3>
+                <% if (ins.length) { %><ul>
+                    <% ins.slice(0, 10).forEach(r => { %><li><a href="/tables/<%= r.table %>"><code><%= r.table %></code></a><small><%= t.refsIn.filter(x => x.table === r.table).map(x => x.column || x.label).join(', ') %></small></li><% }) %>
+                </ul><% if (ins.length > 10) { %><details><summary><%= ins.length - 10 %> more</summary><ul><% ins.slice(10).forEach(r => { %><li><a href="/tables/<%= r.table %>"><code><%= r.table %></code></a><small><%= t.refsIn.filter(x => x.table === r.table).map(x => x.column || x.label).join(', ') %></small></li><% }) %></ul></details><% } %>
+                <% } else { %><p class="muted">Nothing documented here references it.</p><% } %>
+            </div>
+            <div class="rel-mid">
+                <% [...t.ancestry].reverse().forEach(a => { %><% if (dict.byName[a]) { %><a href="/tables/<%= a %>"><code><%= a %></code></a><% } else { %><code><%= a %></code><% } %><% }) %>
+                <strong><code><%= t.name %></code></strong>
+                <% if (t.children.length) { %><div class="kids"><% t.children.slice(0, 8).forEach(c => { %><a href="/tables/<%= c %>"><code><%= c %></code></a><% }) %><% if (t.children.length > 8) { %><details><summary><%= t.children.length - 8 %> more</summary><% t.children.slice(8).forEach(c => { %><a href="/tables/<%= c %>"><code><%= c %></code></a><% }) %></details><% } %></div><% } %>
+            </div>
+            <div class="rel-col">
+                <h3>Points to</h3>
+                <% if (out.length) { %><ul><% targets.forEach(f => { %><li><% if (dict.byName[f.target]) { %><a href="/tables/<%= f.target %>"><code><%= f.target %></code></a><% } else { %><code><%= f.target %></code><% } %><small><%= f.via %></small></li><% }) %></ul><% } else { %><p class="muted">No reference fields documented here.</p><% } %>
+            </div>
+        </div>
+    </section>
+    <% } %>
+
+    <section>
+        <h2>Fields</h2>
+        <%- include('partials/table-body', { t }) %>
+    </section>
+
+    <% if (sample) { const cols = Object.keys(sample.rows[0]).filter(k => k !== 'id').slice(0, 7); %>
+    <section>
+        <h2>Sample records</h2>
+        <div class="scroll"><table class="fields">
+            <thead><tr><% cols.forEach(c => { %><th><%= c.replace(/^~/, '') %></th><% }) %></tr></thead>
+            <tbody><% sample.rows.forEach(r => { %><tr><% cols.forEach(c => { %><td><%= show(r[c]) %></td><% }) %></tr><% }) %></tbody>
+        </table></div>
+        <p><a href="/<%= sample.module %>/simulator#<%= t.name %>">Open these in the <%= byId[sample.module].short %> record simulator</a></p>
+    </section>
+    <% } %>
+
+    <section>
+        <h2>Try it</h2>
+        <div class="code-block"><div class="code-header"><span class="code-lang">Navigator</span></div><pre><code><%= t.name %>.list</code></pre></div>
+        <div class="code-block"><div class="code-header"><span class="code-lang">Background script</span></div><pre><code class="language-javascript">var gr = new GlideRecord('<%= t.name %>');
+<% if (t.fields.some(f => f.column === 'active') || t.ancestry.includes('task')) { %>gr.addActiveQuery();
+<% } %>gr.orderByDesc('sys_created_on');
+gr.setLimit(5);
+gr.query();
+while (gr.next()) {
+    gs.info(gr.getDisplayValue() + ' | ' + gr.getValue('sys_id'));
+}</code></pre></div>
+    </section>
+
+    <% if (usedOn.length) { %>
+    <section>
+        <h2>Pages that use it</h2>
+        <ul class="links"><% usedOn.forEach(u => { %><li><i class="dot" data-line="<%= u.module.id %>"></i><a href="<%= u.url %>"><%= u.title %></a> <small><%= u.module.short %></small></li><% }) %></ul>
+    </section>
+    <% } %>
+</main>
+<%- include('partials/bottom') %>

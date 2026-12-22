@@ -1,372 +1,138 @@
-<%- include('../../partials/head', { title: 'Developer Patterns & Integrations — SecOps | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'secops' }) %>
+<section class="content-section" id="rest-api">
+<h2>Over REST</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Create a security incident</span></div><pre><code class="language-bash">curl -X POST "https://INSTANCE.service-now.com/api/now/table/sn_si_incident" \
+  --header "Authorization: Bearer $TOKEN" \
+  --header "Content-Type: application/json" \
+  --data '{
+    "short_description": "Repeated failed sign-ins for svc-backup",
+    "category": "Unauthorized access",
+    "cmdb_ci": "db-prod-01",
+    "contact_type": "SIEM",
+    "correlation_id": "siem-7781234"
+  }'</code></pre></div>
+<p>Always send a <code>correlation_id</code>. Before you create anything, ask whether that id exists already, and add a work note to it if it does.</p>
+<p>For a real SIEM, use its store integration and an ingestion profile. The profile does the mapping, the filtering and the joining of duplicates, and an analyst can change it without a developer.</p>
+<p>An integration’s account needs a role that can create security incidents, and none that can read them all. If its token is stolen, the attacker should not be able to see what you know about them.</p>
+</section>
 
-<main class="irm-page">
-        <div class="irm-page-layout">
-            <aside class="irm-sidebar">
-                <%- include('../../partials/sidebar-nav', { module: 'secops', moduleLabel: 'SecOps', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-                <div class="sidebar-section toc-section">
-                    <div class="sidebar-label">On This Page</div>
-                    <nav class="sidebar-nav">
-                        <a href="#rest-api" class="toc-link">REST API Patterns</a>
-                        <a href="#gliderecord" class="toc-link">GlideRecord Patterns</a>
-                        <a href="#flow-designer" class="toc-link">Flow Designer Playbooks</a>
-                        <a href="#siem-integration" class="toc-link">SIEM Integration</a>
-                        <a href="#orchestration" class="toc-link">Orchestration Patterns</a>
-                        <a href="#best-practices" class="toc-link">Best Practices</a>
-                        <a href="#pitfalls" class="toc-link">Common Pitfalls</a>
-                    </nav>
-                </div>
-            </aside>
-
-            <div class="irm-content">
-                <div class="content-header">
-                    <div class="breadcrumb"><a href="/">Home</a><span class="breadcrumb-sep">›</span><a href="/secops">SecOps</a><span class="breadcrumb-sep">›</span><span>Developer Patterns & Integrations</span></div>
-                    <h1 class="content-title">Developer Patterns & <span class="gradient-text">Integrations</span></h1>
-                    <p class="content-subtitle">
-                        Practical code patterns, integration recipes, and operational guidance for developers 
-                        building on and extending ServiceNow SecOps.
-                    </p>
-                </div>
-
-                <section class="content-section" id="rest-api">
-                    <h2>REST API Patterns</h2>
-                    <p>
-                        SecOps tables are accessible via the standard ServiceNow Table API. 
-                        Here are the most common patterns:
-                    </p>
-
-                    <div class="code-block">
-                        <div class="code-header"><span class="code-lang">REST — Create a Security Incident</span><button class="code-copy">Copy</button></div>
-                        <div class="code-body">
-<pre><code>POST /api/now/table/sn_si_incident
-
-Headers:
-  Content-Type: application/json
-  Accept: application/json
-
-Body:
-{
-    "short_description": "Suspicious login activity detected",
-    "category": "Unauthorized Access",
-    "subcategory": "Brute Force",
-    "priority": "2",
-    "severity": "2",
-    "description": "Multiple failed login attempts from IP 203.0.113.50",
-    "affected_ci": "{ci_sys_id}"
-}</code></pre>
-                        </div>
-                    </div>
-
-                    <div class="code-block">
-                        <div class="code-header"><span class="code-lang">REST — Query Open High-Priority Incidents</span><button class="code-copy">Copy</button></div>
-                        <div class="code-body">
-<pre><code>GET /api/now/table/sn_si_incident
-    ?sysparm_query=active=true^priority<=2
-    &sysparm_fields=sys_id,number,short_description,state,priority,assigned_to
-    &sysparm_display_value=true
-    &sysparm_limit=25
-    &sysparm_order_by=priority</code></pre>
-                        </div>
-                    </div>
-
-                    <div class="code-block">
-                        <div class="code-header"><span class="code-lang">REST — Add an Observable to an Incident</span><button class="code-copy">Copy</button></div>
-                        <div class="code-body">
-<pre><code>POST /api/now/table/sn_ti_observable
-
-Body:
-{
-    "type": "IP Address",
-    "value": "203.0.113.50",
-    "notes": "Source IP of brute force attempts"
-}
-
-// Then link it via M2M table:
-POST /api/now/table/sn_ti_m2m_observable_sn_si_incident
-
-Body:
-{
-    "sn_ti_observable": "{observable_sys_id}",
-    "sn_si_incident": "{incident_sys_id}"
-}</code></pre>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="content-section" id="gliderecord">
-                    <h2>GlideRecord Patterns</h2>
-
-                    <div class="code-block">
-                        <div class="code-header"><span class="code-lang">Find All Critical Vulnerabilities on Production Systems</span><button class="code-copy">Copy</button></div>
-                        <div class="code-body">
-<pre><code>// Query critical vulnerable items on production CIs
-var gr = new GlideRecord('sn_vul_vulnerable_item');
-gr.addQuery('state', 'open');
-gr.addQuery('vulnerability.severity', 'critical');
-gr.addQuery('cmdb_ci.used_for', 'Production');
+<section class="content-section" id="gliderecord">
+<h2>On the server</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Critical items on important systems, past their target</span></div><pre><code class="language-javascript">var gr = new GlideRecord('sn_vul_vulnerable_item');
+gr.addActiveQuery();
+gr.addQuery('risk_rating', 'critical');
+gr.addQuery('ttr_target_date', '&lt;', gs.beginningOfToday());
 gr.orderByDesc('risk_score');
 gr.setLimit(50);
 gr.query();
-
 while (gr.next()) {
-    gs.info('VI: ' + gr.number + 
-            ' | CVE: ' + gr.vulnerability.id +
-            ' | CI: ' + gr.cmdb_ci.getDisplayValue() +
-            ' | Risk Score: ' + gr.risk_score);
-}</code></pre>
-                        </div>
-                    </div>
+    gs.info([gr.getDisplayValue('number'), gr.getDisplayValue('vulnerability'),
+             gr.getDisplayValue('cmdb_ci'), gr.getDisplayValue('assignment_group')].join('  '));
+}</code></pre></div>
+<div class="code-block"><div class="code-header"><span class="code-lang">Link an observable to an incident, without duplicates</span></div><pre><code class="language-javascript">function linkObservable(incidentId, value, typeId) {
+    var obs = new GlideRecord('sn_ti_observable');
+    if (!obs.get('value', value)) {
+        obs.initialize();
+        obs.setValue('value', value);
+        obs.setValue('type', typeId);
+        obs.insert();
+    }
+    var link = new GlideRecord('sn_ti_m2m_task_observable');
+    link.addQuery('task', incidentId);
+    link.addQuery('observable', obs.getUniqueValue());
+    link.setLimit(1);
+    link.query();
+    if (!link.hasNext()) {
+        link.initialize();
+        link.setValue('task', incidentId);
+        link.setValue('observable', obs.getUniqueValue());
+        link.insert();
+    }
+}</code></pre></div>
+<div class="info-card info-card--warning"><div class="info-card-title">Never loop over all vulnerable items</div><p>There are often millions. Use <code>GlideAggregate</code> to count, and always set a limit.</p></div>
+</section>
 
-                    <div class="code-block">
-                        <div class="code-header"><span class="code-lang">Auto-Escalate Aged Security Incidents</span><button class="code-copy">Copy</button></div>
-                        <div class="code-body">
-<pre><code>// Scheduled Job: Escalate SIR incidents open > 72 hours
-var threshold = gs.daysAgoStart(3);
+<section class="content-section" id="flow-designer">
+<h2>Flows worth building</h2>
+<div class="feature-grid">
+<div class="feature-card"><h4>Look up new observables</h4>
+<p>Starts when an observable is linked to an incident. Skip private addresses and your own domains. Send the rest to the lookup capability. If the finding is malicious, start a sightings search.</p>
+</div>
+<div class="feature-card"><h4>Ask before you isolate</h4>
+<p>Starts when a high-severity incident reaches Contain. Ask the incident’s owner in chat, with the device’s owner and service in the message. On yes, call Isolate Host. On no answer after ten minutes, call the on-call manager.</p>
+</div>
+<div class="feature-card"><h4>Give the device back</h4>
+<p>Starts when the incident reaches Recover. List what is still isolated or blocked, and ask for each one. <strong>Forgotten isolation is the most common complaint about automated containment.</strong></p>
+</div>
+<div class="feature-card"><h4>Tell the owner of a new, exploited flaw</h4>
+<p>Starts when a vulnerability is added to the list of exploited ones. Find active items on internet-facing systems, shorten their target, and message the group.</p>
+</div>
+</div>
+<p>Call <strong>capabilities</strong> and not single products, and save the outcome as a work note. In six months, someone will ask what the automation did.</p>
+</section>
 
-var gr = new GlideRecord('sn_si_incident');
-gr.addQuery('active', true);
-gr.addQuery('state', '!=', 'closed');
-gr.addQuery('sys_created_on', '<=', threshold);
-gr.addQuery('priority', '>', 1); // Not already P1
-gr.query();
+<section class="content-section" id="siem-integration">
+<h2>Bringing in alerts</h2>
+<div class="diagram-block"><div class="diagram-title">What a profile does</div><div class="mermaid">
+graph LR
+  S["SIEM"] --&gt; P["Ingestion profile"]
+  P --&gt; F{"Passes&lt;br/&gt;the filter?"}
+  F --&gt;|no| X["Stays in the SIEM"]
+  F --&gt;|yes| D{"Matches an&lt;br/&gt;open incident?"}
+  D --&gt;|yes| A["Added to it"]
+  D --&gt;|no| N["New incident, with&lt;br/&gt;CI and observables"]
+  class F,D key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Decide</th><th>A good start</th></tr></thead><tbody><tr><td>What comes in</td><td>Only alerts that somebody would act on. Ten rules, not four hundred</td></tr>
+<tr><td>What counts as the same</td><td>Same rule and same host or user, within 24 hours</td></tr>
+<tr><td>What closes in return</td><td>Closing the incident closes the alert in the SIEM too</td></tr>
+<tr><td>Who tunes it</td><td>The analyst who closes false alarms, every week</td></tr></tbody></table></div>
+<p>If more than half of what arrives is closed as a false alarm, stop adding sources and correct the rules.</p>
+</section>
 
-while (gr.next()) {
-    var oldPriority = gr.priority;
-    gr.priority = parseInt(gr.priority) - 1;
-    gr.work_notes = 'Auto-escalated from P' + oldPriority + 
-                    ' to P' + gr.priority + 
-                    ' — incident open > 72 hours';
-    gr.update();
-    gs.info('Escalated: ' + gr.number);
-}</code></pre>
-                        </div>
-                    </div>
+<section class="content-section" id="orchestration">
+<h2>Capabilities you can ask for</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Capability</th><th>Direction</th><th>Reversible?</th></tr></thead><tbody><tr><td>Threat Lookup</td><td>Asks</td><td>Nothing to undo</td></tr>
+<tr><td>Sightings Search</td><td>Asks</td><td>Nothing to undo</td></tr>
+<tr><td>Get Running Processes, Get Network Statistics</td><td>Asks a device</td><td>Nothing to undo</td></tr>
+<tr><td>Isolate Host</td><td>Acts</td><td>Yes. Remember to</td></tr>
+<tr><td>Block Request</td><td>Acts</td><td>Yes. Set an end date</td></tr>
+<tr><td>Email Search and Delete</td><td>Acts</td><td>Partly</td></tr>
+<tr><td>Enrich Configuration Item</td><td>Asks</td><td>Nothing to undo</td></tr></tbody></table></div>
+<p>A capability (<code>sn_sec_cmn_capability</code>) can have several implementations, in order. Each time one runs it leaves a <code>sn_sec_cmn_capability_execution</code>, with the result. When somebody asks why a device lost its connection at 10:19, the answer is there.</p>
+</section>
 
-                    <div class="code-block">
-                        <div class="code-header"><span class="code-lang">Link MITRE Technique to Incident via Script</span><button class="code-copy">Copy</button></div>
-                        <div class="code-body">
-<pre><code>// Add a MITRE ATT&CK technique to a security incident
-// Uses the sn_ti.MITREUtil Script Include
-var mitreUtil = new sn_ti.MITREUtil();
+<section class="content-section" id="best-practices">
+<h2>Good habits</h2>
+<ol><li><strong>Keep to the shipped states and tables.</strong> Security products are updated several times a year, and changes to the state model cost you each time.</li><li><strong>Agree severity in words</strong> before you automate it. Two analysts should give the same incident the same number.</li><li><strong>Repair the CMDB first.</strong> Owners and criticality for your hundred most important systems will do more than any integration.</li><li><strong>Use store integrations.</strong> You will otherwise be the only person who understands yours.</li><li><strong>Test with an account that has no rights.</strong> Check that an ordinary IT agent sees nothing.</li><li><strong>Log who asked.</strong> Every automatic action should name the person or rule behind it.</li><li><strong>Practise.</strong> An untested playbook is a document.</li></ol>
+</section>
 
-var incidentSysId = 'abc123...'; // sn_si_incident sys_id
-var techniqueId = 'T1566.001';   // Phishing: Spearphishing Attachment
+<section class="content-section" id="pitfalls">
+<h2>What goes wrong</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>What you see</th><th>Usual cause</th><th>What to do</th></tr></thead><tbody><tr><td>Many findings on “unmatched” CIs</td><td>The scanner reports an address, and the CMDB knows a name</td><td>Improve lookup rules, or give the scanner credentials</td></tr>
+<tr><td>Items close and open again</td><td>Two scanners disagree, or a laptop is only scanned when it is in the office</td><td>Decide which source wins, and use an agent on laptops</td></tr>
+<tr><td>Everything is critical</td><td>The score uses only the scanner’s severity</td><td>Add exposure, exploitation and criticality</td></tr>
+<tr><td>Hundreds of incidents from one event</td><td>No aggregation</td><td>Match on rule, host and time</td></tr>
+<tr><td>A response task shows too much</td><td>Details of the incident were copied into it</td><td>Say only what has to be done</td></tr>
+<tr><td>Administrators can read security incidents</td><td>They were given a security role “to help”</td><td>Remove it. Use impersonation in a test instance</td></tr>
+<tr><td>Remediation targets are never met</td><td>They were chosen by security alone</td><td>Set them with the people who have to patch</td></tr></tbody></table></div>
+</section>
 
-// Look up the technique record
-var technique = new GlideRecord('sn_ti_stix2_attack_pattern');
-technique.addQuery('mitre_id', techniqueId);
-technique.query();
+<section class="content-section" id="capabilities">
+<h2>Use capabilities, not vendor calls</h2>
+<p>Playbooks should ask for an action and not name a product. That is what the capability framework is for.</p>
+<div class="diagram-block"><div class="diagram-title">One request, any vendor</div><div class="mermaid">
+graph LR
+    P["Playbook or analyst"] --&gt; C["sn_sec_cmn_capability&lt;br/&gt;(Isolate Host)"]
+    C --&gt; I1["Implementation: endpoint product A"]
+    C --&gt; I2["Implementation: endpoint product B"]
+    I1 --&gt; E["sn_sec_cmn_capability_execution&lt;br/&gt;(result and audit trail)"]
+    I2 --&gt; E
+    class C key
+</div></div>
+<p>Swap the endpoint product, add its implementation, and no playbook changes.</p>
+</section>
 
-if (technique.next()) {
-    mitreUtil.addTechniqueToIncident(
-        incidentSysId, 
-        technique.sys_id
-    );
-    gs.info('Added ' + techniqueId + ' to incident');
-}</code></pre>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="content-section" id="flow-designer">
-                    <h2>Flow Designer Playbooks</h2>
-                    <p>Common Flow Designer patterns used in SecOps automation:</p>
-
-                    <div class="accordion">
-                        <div class="accordion-item open">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">Auto-Enrich Observables on Creation</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p><strong>Trigger:</strong> Record Created on <code>sn_ti_observable</code> where state = 'Processed'</p>
-                                <p><strong>Flow:</strong></p>
-                                <p>
-                                    1. Check observable type (IP, Domain, Hash, URL)<br>
-                                    2. Filter out internal/private addresses to save API calls<br>
-                                    3. Branch by type:<br>
-                                    &nbsp;&nbsp;— IP → Query AbuseIPDB + VirusTotal<br>
-                                    &nbsp;&nbsp;— Domain → Query WHOIS + VirusTotal<br>
-                                    &nbsp;&nbsp;— Hash → Query VirusTotal + MalwareBazaar<br>
-                                    4. Update observable with enrichment results<br>
-                                    5. Set state to 'Enriched' or 'Potential New Threat'<br>
-                                    6. If threat score > threshold → auto-link to active incidents
-                                </p>
-                            </div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">SIEM Alert to Security Incident</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p><strong>Trigger:</strong> REST API call from SIEM (e.g., Splunk webhook)</p>
-                                <p><strong>Flow:</strong></p>
-                                <p>
-                                    1. Parse incoming alert payload (source IP, destination, rule name, severity)<br>
-                                    2. Look up affected CI in CMDB by IP/hostname<br>
-                                    3. Check for duplicate — is there an existing open incident with same observables?<br>
-                                    4. If duplicate → add to existing incident as work note<br>
-                                    5. If new → create sn_si_incident with auto-categorization<br>
-                                    6. Create observables for all IoCs in the alert<br>
-                                    7. Auto-assign based on affected CI's assignment group<br>
-                                    8. Trigger enrichment subflow for new observables
-                                </p>
-                            </div></div>
-                        </div>
-                        <div class="accordion-item">
-                            <button class="accordion-trigger"><span class="accordion-trigger-text">Auto-Containment on Critical Incident</span><span class="accordion-icon">▾</span></button>
-                            <div class="accordion-body"><div class="accordion-content">
-                                <p><strong>Trigger:</strong> Record Updated on <code>sn_si_incident</code> where state changes to 'Contain'</p>
-                                <p><strong>Flow:</strong></p>
-                                <p>
-                                    1. Retrieve all observables linked to the incident<br>
-                                    2. For each malicious IP → call firewall API to add block rule<br>
-                                    3. For each affected CI → call EDR API to isolate host<br>
-                                    4. For each compromised account → call AD API to disable account<br>
-                                    5. Log all containment actions as work notes on the incident<br>
-                                    6. Create SIR tasks for manual verification of each containment action
-                                </p>
-                            </div></div>
-                        </div>
-                    </div>
-                </section>
-
-                <section class="content-section" id="siem-integration">
-                    <h2>SIEM Integration Architecture</h2>
-                    <p>The typical SIEM → SecOps integration follows this pattern:</p>
-                    <div class="diagram-block">
-                        <div class="diagram-title">SIEM Integration Flow</div>
-                        <div class="flow-container">
-                            <div class="flow-step">
-                                <span class="flow-step-label">SIEM</span>
-                                <span class="flow-step-desc">Splunk / QRadar / Sentinel</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-label">Webhook / API</span>
-                                <span class="flow-step-desc">Alert forwarded via REST</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-label">Event Ingestion</span>
-                                <span class="flow-step-desc">Parse, deduplicate, correlate</span>
-                            </div>
-                            <span class="flow-arrow">→</span>
-                            <div class="flow-step">
-                                <span class="flow-step-label">SIR Incident</span>
-                                <span class="flow-step-desc">Created with CMDB context</span>
-                            </div>
-                        </div>
-                    </div>
-                    <div class="info-card info-card--important">
-                        <div class="info-card-title">Deduplication is Critical</div>
-                        <p>
-                            A single attack can generate hundreds of SIEM alerts. Without proper deduplication, 
-                            you'll create hundreds of duplicate SIR incidents. Always implement deduplication 
-                            logic based on source IP, destination CI, alert rule, and time window.
-                        </p>
-                    </div>
-                </section>
-
-                <section class="content-section" id="orchestration">
-                    <h2>Orchestration Patterns</h2>
-                    <p>Common orchestration patterns for connecting SecOps to your security ecosystem:</p>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead><tr><th>Pattern</th><th>Direction</th><th>Tools</th></tr></thead>
-                            <tbody>
-                                <tr><td><strong>Alert Ingestion</strong></td><td>Tool → SecOps</td><td>SIEM, EDR, Cloud Security</td></tr>
-                                <tr><td><strong>Containment Actions</strong></td><td>SecOps → Tool</td><td>Firewall, EDR, IAM, Email Gateway</td></tr>
-                                <tr><td><strong>Enrichment Lookups</strong></td><td>SecOps ↔ Tool</td><td>VirusTotal, WHOIS, Threat Feeds</td></tr>
-                                <tr><td><strong>Scan Triggering</strong></td><td>SecOps → Tool</td><td>Qualys, Tenable, Rapid7</td></tr>
-                                <tr><td><strong>Ticket Sync</strong></td><td>SecOps ↔ Tool</td><td>Jira, ITSM, Change Management</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <section class="content-section" id="best-practices">
-                    <h2>Best Practices</h2>
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">1. Stay Close to OOTB</div>
-                        <p>
-                            ServiceNow strongly recommends staying as close to out-of-the-box configurations 
-                            as possible. Custom table structures, modified state models, and overridden business 
-                            rules create technical debt and complicate upgrades.
-                        </p>
-                    </div>
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">2. Invest in CMDB Quality</div>
-                        <p>
-                            SecOps is only as good as your CMDB. If CI records are incomplete, outdated, or 
-                            have no service mapping, SecOps can't provide business context. Run CMDB health 
-                            checks regularly and enforce data governance.
-                        </p>
-                    </div>
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">3. Start with Governance, Not Automation</div>
-                        <p>
-                            Before automating heavily, establish governance — define severity criteria, 
-                            response SLAs, escalation paths, and role assignments. Automating a bad process 
-                            just makes it fail faster.
-                        </p>
-                    </div>
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">4. Use Store Apps for Integrations</div>
-                        <p>
-                            Check the ServiceNow Store before building custom integrations. Pre-built apps for 
-                            Splunk, CrowdStrike, Qualys, Tenable, etc. are tested, supported, and upgraded by 
-                            ServiceNow. Custom integrations should be a last resort.
-                        </p>
-                    </div>
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">5. Implement Alert Deduplication Early</div>
-                        <p>
-                            One of the biggest operational challenges is alert fatigue from duplicate incidents. 
-                            Implement deduplication logic (matching on source, target, rule, and time window) 
-                            before connecting your SIEM, or you'll drown in noise.
-                        </p>
-                    </div>
-                </section>
-
-                <section class="content-section" id="pitfalls">
-                    <h2>Common Pitfalls</h2>
-                    <div class="info-card info-card--warning">
-                        <div class="info-card-title">Ignoring CI Matching in VR</div>
-                        <p>
-                            If your scanner reports assets by IP but your CMDB uses hostnames, VIs will be 
-                            created with temporary CIs. This breaks prioritization, assignment, and reporting. 
-                            Always validate CI matching rules before going live with scanner integrations.
-                        </p>
-                    </div>
-                    <div class="info-card info-card--warning">
-                        <div class="info-card-title">Over-Enriching Observables</div>
-                        <p>
-                            Querying every observable against every enrichment source wastes API calls and 
-                            money. Filter out private IPs, internal domains, and known-safe hashes before 
-                            sending to external services. Set up allowlists for your own infrastructure.
-                        </p>
-                    </div>
-                    <div class="info-card info-card--warning">
-                        <div class="info-card-title">Not Testing Playbooks End-to-End</div>
-                        <p>
-                            Playbooks that work perfectly in a demo environment can fail in production due to 
-                            permission issues, API rate limits, or unexpected data formats. Always test playbooks 
-                            end-to-end with realistic data in a sub-production instance.
-                        </p>
-                    </div>
-                    <div class="info-card info-card--warning">
-                        <div class="info-card-title">Modifying Process Definitions</div>
-                        <p>
-                            Changing the built-in NIST/SANS process definitions can break playbook execution 
-                            and reporting. If you need a custom state model, create a new process definition 
-                            rather than modifying the existing ones.
-                        </p>
-                    </div>
-                </section>
-
-                <nav class="page-nav">
-                    <a href="/secops/threat-intelligence" class="page-nav-link"><span class="page-nav-label">← Previous</span><span class="page-nav-title">Threat Intelligence & MITRE</span></a>
-                    <a href="/secops" class="page-nav-link page-nav-link--next"><span class="page-nav-label">Back to →</span><span class="page-nav-title">SecOps Hub</span></a>
-                </nav>
-            </div>
-        </div>
-    </main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="volume">
+<h2>Living with millions of rows</h2>
+<ul><li>Always filter <code>sn_vul_vulnerable_item</code> on indexed fields: <code>cmdb_ci</code>, <code>vulnerability</code>, <code>state</code>, <code>assignment_group</code>.</li><li>Do not put synchronous business rules on it or on <code>sn_vul_detection</code>. An import may touch two million rows in a night.</li><li>Report from rolled-up counts or Performance Analytics, not from live lists.</li><li>Load only what you will act on. Many teams leave informational findings in the scanner.</li><li>Set up archiving for closed items before you need it.</li></ul>
+</section>
