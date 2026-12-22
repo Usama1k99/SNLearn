@@ -1,314 +1,126 @@
-<%- include('../../partials/head', { title: 'ITSM Developer Patterns & APIs — ITSM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'itsm' }) %>
+<!-- Section 1: SNC Extension Pattern -->
+<section class="content-section" id="dev-architecture">
+<h2>The SNC pattern</h2>
+<p>Many ITSM script includes come in pairs. The one ending in <code>SNC</code> holds the shipped code and is read-only. The other extends it, is nearly empty, and is yours.</p>
+<div class="diagram-block"><div class="diagram-title">Shipped below, yours on top</div><div class="mermaid">
+classDiagram
+  IncidentUtilsSNC &lt;|-- IncidentUtils
+  class IncidentUtilsSNC {
+    shipped methods
+    updated by upgrades
+  }
+  class IncidentUtils {
+    your overrides
+    never touched by upgrades
+  }
+</div></div>
+<p>To change how something behaves, copy the method’s name into the child and write your version there. To add to it, call the original first: <code>IncidentUtilsSNC.prototype.methodName.call(this, arg)</code>. The upgrade will then replace the shipped half and leave yours alone.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'itsm', moduleLabel: 'ITSM', activePage: typeof activePage !== 'undefined' ? activePage : 'developer-patterns' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#dev-architecture" class="toc-link">Scripting Architecture & SNC Pattern</a>
-                    <a href="#script-includes" class="toc-link">Core Script Includes & APIs</a>
-                    <a href="#cartjs-api" class="toc-link">CartJS Programmatic Ordering</a>
-                    <a href="#business-rules" class="toc-link">Business Rule Patterns (Before/After/Async)</a>
-                    <a href="#code-examples" class="toc-link">Production Code Recipes</a>
-                    <a href="#best-practices" class="toc-link">Best Practices & Anti-Patterns</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: Core Script Includes & APIs -->
+<section class="content-section" id="script-includes">
+<h2>Script includes you will meet</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Script include</th><th>What it gives you</th></tr></thead><tbody><tr><td><code>IncidentUtils</code></td><td>Your extension point for incident helpers. Shipped logic is in <code>IncidentUtilsSNC</code></td></tr>
+<tr><td><code>IncidentState</code></td><td>Constants such as <code>IncidentState.RESOLVED</code>, so you never write 6</td></tr>
+<tr><td><code>ProblemStateUtils</code></td><td>Which problem moves and buttons are allowed. Logic is in <code>ProblemStateUtilsSNC</code></td></tr>
+<tr><td><code>ChangeUtils</code></td><td>General change helpers</td></tr>
+<tr><td><code>ChangeRequest</code></td><td>Wrapper with <code>ChangeRequest.newNormal()</code>, <code>newStandard()</code> and <code>newEmergency()</code></td></tr>
+<tr><td><code>ChangeCheckConflicts</code></td><td>Runs conflict detection</td></tr>
+<tr><td><code>StdChangeUtils</code></td><td>Standard change templates</td></tr>
+<tr><td><code>OCRotation</code>, <code>OnCallRotation</code></td><td>Who is on call now</td></tr>
+<tr><td><code>SLACalculatorNG</code>, <code>SLARepair</code></td><td>Recalculate and repair task SLAs</td></tr></tbody></table></div>
+<div class="info-card info-card--important"><div class="info-card-title">Read the source in your own instance</div><p>Method names change between releases. Open the script include, or search the code, before you copy a call from any guide, this one included.</p></div>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/itsm">ITSM</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>ITSM Developer Patterns & APIs</span>
-                </div>
-                <h1 class="content-title">ITSM Developer Patterns &amp; <span class="gradient-text">APIs</span></h1>
-                <p class="content-subtitle">
-                    Master technical development in ServiceNow ITSM — the SNC extension pattern, core Script Includes 
-                    (IncidentUtils, ChangeUtils, ProblemUtils), CartJS catalog APIs, and high-performance server script recipes.
-                </p>
-            </div>
-
-            <!-- Section 1: SNC Extension Pattern -->
-            <section class="content-section" id="dev-architecture">
-                <h2>The SNC Script Include Extension Pattern</h2>
-                <p>
-                    Out-of-the-box ServiceNow ITSM applications utilize the <strong>SNC Extension Pattern</strong> for Script Includes. 
-                    This pattern separates read-only base platform code from customer customizations:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">SNC Script Include Inheritance Architecture</div>
-                    <div class="mermaid">
-                    classDiagram
-                        class IncidentUtilsSNC {
-                            +Boolean isMajorIncident(incidentGr)
-                            +Void copyProblemWorkaround(problemGr)
-                            +Void syncChildIncidents(parentGr)
-                            #Read-Only Out-of-the-Box Core
-                        }
-                        
-                        class IncidentUtils {
-                            +CustomOverrideMethods()
-                            #Customer Editable Override Layer
-                        }
-                        
-                        IncidentUtilsSNC <|-- IncidentUtils : Extends via Prototype
-                    </div>
-                </div>
-
-                <div class="info-card info-card--important">
-                    <div class="info-card-title">Development Rule: Never Edit *SNC Script Includes</div>
-                    <p>
-                        Script Includes ending in <code>*SNC</code> (e.g. <code>IncidentUtilsSNC</code>, <code>ChangeUtilsSNC</code>) are read-only 
-                        and updated automatically during family upgrades (e.g. Washington $\rightarrow$ Xanadu). 
-                        To customize or override a method, add your custom implementation to the child Script Include (e.g. <code>IncidentUtils</code>).
-                    </p>
-                </div>
-            </section>
-
-            <!-- Section 2: Core Script Includes & APIs -->
-            <section class="content-section" id="script-includes">
-                <h2>Core ITSM Script Includes &amp; APIs</h2>
-                <p>
-                    Enterprise developers interact with high-level platform helper classes to execute business logic:
-                </p>
-
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Script Include / API</th>
-                            <th>Scope / Access</th>
-                            <th>Key Methods &amp; Capabilities</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>IncidentUtils</code></td>
-                            <td>Global / Server</td>
-                            <td>
-                                <code>copyProblemWorkaround(problemGr)</code>, <code>syncChildIncidents(parentGr)</code>, 
-                                <code>isMajorIncident(incidentGr)</code>, <code>canReopenIncident(incidentGr)</code>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>ChangeUtils</code></td>
-                            <td>Global / Server</td>
-                            <td>
-                                <code>calculateRisk(changeGr)</code>, <code>checkConflicts(changeGr)</code>, 
-                                <code>isStandardChange(changeGr)</code>, <code>getNextStates(changeGr)</code>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>ProblemUtils</code></td>
-                            <td>Global / Server</td>
-                            <td>
-                                <code>createKnownError(problemGr)</code>, <code>cascadeResolution(problemGr)</code>, 
-                                <code>canCancel(problemGr)</code>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><code>sn_sc.CartJS</code></td>
-                            <td>Scoped / Global</td>
-                            <td>
-                                <code>addItem(itemData)</code>, <code>setVariable(name, val)</code>, 
-                                <code>checkoutCart()</code>, <code>orderNow(itemData)</code>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Section 3: CartJS API -->
-            <section class="content-section" id="cartjs-api">
-                <h2>Programmatic Catalog Ordering via <code>CartJS</code> API</h2>
-                <p>
-                    When building backend integrations (e.g. automated onboarding via HR webhooks), developers utilize 
-                    the <code>sn_sc.CartJS</code> API to submit catalog requests programmatically:
-                </p>
-
-                <div class="code-block">
-                    <div class="code-header">
-                        <span class="code-lang">JavaScript (Server Script Include / REST Scripted API)</span>
-                        <button class="code-copy">Copy</button>
-                    </div>
-                    <div class="code-body">
-<pre><code>// Initialize CartJS instance for target user
-var cart = new sn_sc.CartJS();
-cart.setRequestedFor('6816f79cc0a8016401c5a33be04be441'); // sys_id of employee
-
-// Define Catalog Item Payload with Variables
-var itemPayload = {
-    'sysparm_id': '060e38d1371d320054b6a35493990e62', // Developer Laptop cat_item sys_id
-    'sysparm_quantity': '1',
-    'variables': {
-        'laptop_os': 'Linux Ubuntu 24.04',
-        'ram_upgrade': '64GB',
-        'cost_center': 'CC-ENG-4402'
-    }
+<!-- Section 3: CartJS API -->
+<section class="content-section" id="cartjs-api">
+<h2>Ordering from script</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">One item, ordered straight away</span></div><pre><code class="language-javascript">var cart = new sn_sc.CartJS();
+var item = {
+    sysparm_id: '060e38d1371d320054b6a35493990e62',      // sys_id of the catalog item
+    sysparm_quantity: '1',
+    variables: { laptop_os: 'Ubuntu 24.04', ram: '64' }  // stored values, not labels
 };
+var order = cart.orderNow(item);
+gs.info(order.request_number);</code></pre></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Method</th><th>Use</th></tr></thead><tbody><tr><td><code>addToCart(item)</code></td><td>Add an item with quantity and variables</td></tr>
+<tr><td><code>orderNow(item)</code></td><td>Order one item without touching the cart</td></tr>
+<tr><td><code>checkoutCart()</code></td><td>Submit when two-step checkout is off</td></tr>
+<tr><td><code>submitOrder(details)</code></td><td>Submit with requested-for, address and instructions</td></tr>
+<tr><td><code>getCartDetails()</code>, <code>getCartItems()</code></td><td>Read what is in it</td></tr>
+<tr><td><code>setRequestedFor(user)</code></td><td>Order for somebody else, if they may delegate</td></tr>
+<tr><td><code>empty()</code></td><td>Clear it</td></tr></tbody></table></div>
+<p>From a flow, use the <strong>Submit Catalog Item Request</strong> action instead. From outside, use the Service Catalog REST API.</p>
+</section>
 
-// Add item to cart and trigger immediate checkout
-var cartItem = cart.addToCart(itemPayload);
-var checkoutResponse = cart.checkoutCart();
+<!-- Section 4: Business Rule Patterns -->
+<section class="content-section" id="business-rules">
+<h2>Choosing when a rule runs</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>When</th><th>Use it for</th><th>Do not</th></tr></thead><tbody><tr><td><code>before</code></td><td>Checking and setting values on this record. Change <code>current</code> and stop there</td><td>Call <code>current.update()</code>. The save is already on its way</td></tr>
+<tr><td><code>after</code></td><td>Updating other records that must be right immediately</td><td>Do slow work. The user is waiting</td></tr>
+<tr><td><code>async</code></td><td>Integrations, notifications, heavy calculations</td><td>Expect <code>previous</code>. It is not available</td></tr>
+<tr><td><code>display</code></td><td>Sending extra data to the form through <code>g_scratchpad</code></td><td>Change data</td></tr></tbody></table></div>
+<p>Before writing one for ITSM, check what is already there. Priority is a data lookup, assignment is a rule, approvals are a policy or a flow, and parent and child incidents already follow each other.</p>
+</section>
 
-gs.info('Submitted REQ: ' + checkoutResponse.request_number + ' (sys_id: ' + checkoutResponse.request_id + ')');</code></pre>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 4: Business Rule Patterns -->
-            <section class="content-section" id="business-rules">
-                <h2>Advanced Business Rule Execution Patterns</h2>
-                <p>
-                    Choosing the correct Business Rule execution timing is critical for performance and data integrity:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>before (Insert / Update)</h4>
-                        </div>
-                        <p>
-                            • <strong>Purpose:</strong> Validations, field overrides, and priority calculations.<br>
-                            • <strong>Rule:</strong> Modifies <code>current</code> directly without calling <code>current.update()</code>.<br>
-                            • <strong>Execution:</strong> Synchronous, runs in the same DB transaction before SQL commit.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>after (Insert / Update)</h4>
-                        </div>
-                        <p>
-                            • <strong>Purpose:</strong> Cascade updates to related records and event generation.<br>
-                            • <strong>Example:</strong> Propagating work notes to child incidents or triggering <code>gs.eventQueue()</code>.<br>
-                            • <strong>Execution:</strong> Synchronous, runs immediately after DB insert/update.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>async (Insert / Update)</h4>
-                        </div>
-                        <p>
-                            • <strong>Purpose:</strong> Heavy metrics calculations, external REST webhooks, and analytics rollups.<br>
-                            • <strong>Benefit:</strong> Non-blocking. Queued via the ServiceNow Scheduler (<code>sys_trigger</code>), returning the browser UI to the agent in milliseconds.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 5: Production Code Recipes -->
-            <section class="content-section" id="code-examples">
-                <h2>Production Code Recipes</h2>
-
-                <h3>1. Child Incident Work Notes Synchronization (`after update` Business Rule)</h3>
-                <div class="code-block">
-                    <div class="code-header">
-                        <span class="code-lang">JavaScript (Business Rule on `incident`)</span>
-                        <button class="code-copy">Copy</button>
-                    </div>
-                    <div class="code-body">
-<pre><code>(function executeRule(current, previous /*null when async*/) {
-    // Check if work_notes was updated on parent incident
-    if (!current.work_notes.changes()) return;
-
-    var childInc = new GlideRecord('incident');
-    childInc.addQuery('parent_incident', current.getUniqueValue());
-    childInc.addQuery('active', true);
-    childInc.query();
-
-    var latestNote = current.work_notes.getJournalEntry(1);
-
-    while (childInc.next()) {
-        childInc.work_notes = 'Synchronized update from Parent (' + current.number + '):\n' + latestNote;
-        childInc.update();
+<!-- Section 5: Production Code Recipes -->
+<section class="content-section" id="code-examples">
+<h2>Two worked examples</h2>
+<h3>Tell child incidents what is happening</h3>
+<p>State already flows from parent to child. Work notes do not. This after-update rule on <code>incident</code> copies them, with the condition <code>work_notes changes</code> and <code>parent_incident is empty</code>.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Business rule on incident, after update</span></div><pre><code class="language-javascript">(function executeRule(current, previous) {
+    var note = current.work_notes.getJournalEntry(1);
+    var child = new GlideRecord('incident');
+    child.addQuery('parent_incident', current.getUniqueValue());
+    child.addActiveQuery();
+    child.query();
+    while (child.next()) {
+        child.work_notes = 'From ' + current.getDisplayValue() + ':\n' + note;
+        child.update();
     }
-})(current, previous);</code></pre>
-                    </div>
-                </div>
+})(current, previous);</code></pre></div>
+<p>The second condition matters. Without it, a child with children of its own would keep passing the note on.</p>
+<h3>Create a change with its tasks</h3>
+<p>Use the wrapper, not a plain insert. It applies the model, so the change begins in the right state with the right tasks.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Background script or script include</span></div><pre><code class="language-javascript">var change = ChangeRequest.newNormal();
+change.setValue('short_description', 'Upgrade VPN gateway firmware to 5.1.2');
+change.setValue('cmdb_ci', gatewayId);
+change.setValue('start_date', '2026-12-06 22:00:00');   // UTC
+change.setValue('end_date', '2026-12-06 23:30:00');
+change.insert();
+var changeId = change.getGlideRecord().getUniqueValue();
 
-                <h3>2. Programmatic Normal Change Creation with Child Change Tasks</h3>
-                <div class="code-block">
-                    <div class="code-header">
-                        <span class="code-lang">JavaScript (Server Script Include / Flow Script)</span>
-                        <button class="code-copy">Copy</button>
-                    </div>
-                    <div class="code-body">
-<pre><code>function createNormalChangeWithTasks(ciSysId, shortDesc, startDate, endDate) {
-    var chg = new GlideRecord('change_request');
-    chg.initialize();
-    chg.type = 'Normal';
-    chg.short_description = shortDesc;
-    chg.cmdb_ci = ciSysId;
-    chg.start_date = startDate;
-    chg.end_date = endDate;
-    chg.cab_required = true;
-    chg.state = -5; // New state
-    var chgSysId = chg.insert();
+var task = new GlideRecord('change_task');
+task.initialize();
+task.setValue('change_request', changeId);
+task.setValue('change_task_type', 'testing');
+task.setValue('short_description', 'Connect from three sites and confirm');
+task.insert();</code></pre></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Dates in scripts are UTC</div><p>A value set with <code>setValue</code> is read as UTC. Use <code>setDisplayValue</code> if the text is in the user’s time zone.</p></div>
+</section>
 
-    // Spawn Sequential Implementation Task
-    var ctask = new GlideRecord('change_task');
-    ctask.initialize();
-    ctask.change_request = chgSysId;
-    ctask.change_task_type = 'Implementation';
-    ctask.short_description = 'Execute DB Schema Migration';
-    ctask.planned_start_date = startDate;
-    ctask.planned_end_date = endDate;
-    ctask.insert();
+<!-- Section 6: Best Practices -->
+<section class="content-section" id="best-practices">
+<h2>Habits that keep ITSM fast</h2>
+<ul><li>Count with <code>GlideAggregate</code>. <code>getRowCount()</code> on <code>task</code> reads every row first.</li><li>Always add <code>setLimit(1)</code> when you only want to know if something exists.</li><li>Query by the child table. <code>task</code> holds every incident, change and request you have ever had.</li><li>Do not add a business rule to <code>task</code> unless it is meant for all of its children, including the ones you did not think of.</li><li>Put a condition on the rule itself, not in the first line of the script. A rule that does not match costs nothing.</li><li>Keep user-facing text in messages (<code>gs.getMessage</code>), so that it can be translated.</li><li>Never delete tasks to tidy up. Archive them with an archive rule, or reports about last year will change.</li></ul>
+</section>
 
-    return chgSysId;
-}</code></pre>
-                    </div>
-                </div>
-            </section>
+<!-- Page Navigation Footer -->
 
-            <!-- Section 6: Best Practices -->
-            <section class="content-section" id="best-practices">
-                <h2>Best Practices &amp; Anti-Patterns</h2>
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Anti-Pattern: current.update() in Business Rules</h4>
-                        </div>
-                        <p>
-                            Calling <code>current.update()</code> inside a <code>before</code> or <code>after</code> Business Rule 
-                            triggers recursive execution loops, crashing the thread engine and locking the database.
-                        </p>
-                    </div>
+<section class="content-section" id="change-api">
+<h2>Changes from a pipeline</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Create a change from a standard template over REST</span></div><pre><code class="language-javascript">// POST https://&lt;instance&gt;/api/sn_chg_rest/change/standard/{template_sys_id}
+// { "short_description": "Deploy web 4.12", "assignment_group": "Web Operations" }
+//
+// Then:
+//   GET   /api/sn_chg_rest/change/{sys_id}/nextstates
+//   PATCH /api/sn_chg_rest/change/{sys_id}            { "state": "implement" }
+//   POST  /api/sn_chg_rest/change/{sys_id}/task
+//   GET   /api/sn_chg_rest/change/{sys_id}/conflict</code></pre></div>
+<p>Use the Change Management API and not the Table API. It applies the model’s transitions, creates approvals and runs conflict checks.</p>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Best Practice: GlideAggregate vs GlideRecord</h4>
-                        </div>
-                        <p>
-                            Never call <code>gr.getRowCount()</code> on large operational tables like <code>task</code> or <code>sys_audit</code>. 
-                            Always use <code>GlideAggregate</code> with <code>addAggregate('COUNT')</code> for blazing-fast database performance.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/itsm/walkup-and-cim" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Walk-up Experience & CIM</span>
-                </a>
-                <a href="/itsm/simulator" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Interactive Process Simulator</span>
-                </a>
-            </nav>
-
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="reviewing-scripts">
+<h2>Before you save an ITSM script</h2>
+<ol><li>Would a flow, a data lookup or an assignment rule do the same job?</li><li>Are state values written as constants?</li><li>Does it still work when the record comes from email, an API or a parent update?</li><li>Does it run for one record or loop over many? Is there a limit?</li><li>Is there an automated test for it?</li></ol>
+</section>

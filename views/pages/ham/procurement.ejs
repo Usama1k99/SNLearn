@@ -1,268 +1,110 @@
-<%- include('../../partials/head', { title: 'Procurement & Sourcing Lifecycle — HAM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'ham' }) %>
+<!-- 1. Service Catalog Pipeline -->
+<section class="content-section" id="catalog-pipeline">
+<h2>From a request to a device</h2>
+<p>Most hardware starts as a catalog order. The request answers who wants it and who approved it. Sourcing answers where it will come from.</p>
+<div class="diagram-block"><div class="diagram-title">Where a device comes from</div><div class="mermaid">
+graph TD
+  R["Requested item&lt;br/&gt;sc_req_item"] --&gt; A{"Approved?"}
+  A --&gt;|yes| S{"In the local&lt;br/&gt;stockroom?"}
+  S --&gt;|yes| RES["Reserve it"]
+  S --&gt;|no| T{"In another&lt;br/&gt;stockroom?"}
+  T --&gt;|yes| TO["Transfer order&lt;br/&gt;alm_transfer_order"]
+  T --&gt;|no| PO["Purchase order&lt;br/&gt;proc_po"]
+  PO --&gt; REC["Receiving slip&lt;br/&gt;proc_rec_slip"]
+  REC --&gt; AST["Asset&lt;br/&gt;alm_hardware"]
+  TO --&gt; RES
+  AST --&gt; RES
+  RES --&gt; G["Given to the person&lt;br/&gt;In use"]
+  class S,T key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Record</th><th>Table</th><th>What it holds</th></tr></thead><tbody><tr><td>Request</td><td><code>sc_request</code></td><td>The whole order. One per checkout</td></tr>
+<tr><td>Requested item</td><td><code>sc_req_item</code></td><td>One thing in the order, with its own approval and stage</td></tr>
+<tr><td>Catalog task</td><td><code>sc_task</code></td><td>Work for a team: source it, image it, deliver it</td></tr>
+<tr><td>Vendor catalog item</td><td><code>pc_vendor_cat_item</code></td><td>What a supplier charges for a model</td></tr>
+<tr><td>Hardware catalog item</td><td><code>pc_hardware_cat_item</code></td><td>The item employees order, linked to a model</td></tr></tbody></table></div>
+<p>The link between them is the <strong>model</strong>. Publishing a hardware model to the catalog creates the catalog item for it, so the item, the purchase order line and the asset all agree on what was bought.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'ham', moduleLabel: 'HAM', activePage: 'procurement' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#catalog-pipeline" class="toc-link">1. Service Catalog Pipeline</a>
-                    <a href="#sourcing-engine" class="toc-link">2. Sourcing Engine Decisions</a>
-                    <a href="#po-lifecycle" class="toc-link">3. Purchase Orders &amp; Lines</a>
-                    <a href="#receiving-mechanics" class="toc-link">4. Receiving Slips &amp; Creation</a>
-                    <a href="#asn-edi" class="toc-link">5. ASN Manifest Ingestion</a>
-                </nav>
-            </div>
-        </aside>
+<!-- 2. Sourcing Engine Decisions -->
+<section class="content-section" id="sourcing-engine">
+<h2>Three ways to source</h2>
+<p>Whoever sources a request opens it and chooses, line by line, where each item will come from.</p>
+<div class="feature-grid">
+<div class="feature-card"><h4>From this stockroom</h4>
+<p>A matching asset is <strong>In stock, Available</strong> here. It is reserved for the request (<code>alm_asset.request_line</code>) and its substate becomes Reserved, so nobody else can promise it.</p>
+</div>
+<div class="feature-card"><h4>From another stockroom</h4>
+<p>Create a transfer order. Assets on it move to <strong>In stock, Pending transfer</strong> at once, long before a box is packed.</p>
+</div>
+<div class="feature-card"><h4>From a supplier</h4>
+<p>Create a purchase order line for the model. Lines for the same supplier can share an order, and each still remembers its request line.</p>
+</div>
+</div>
+<p>Reservation is the step people skip. Without it, two technicians will both hand out the last laptop on the shelf.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">Let a stock rule do the routine part</div><p>If the same model runs out every month, a <a href="/ham/inventory#stock-rules">stock rule</a> can create the order for you before anyone notices.</p></div>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/ham">HAM</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Procurement &amp; Sourcing</span>
-                </div>
-                <h1 class="content-title">Procurement, Sourcing &amp; <span class="gradient-text">Receiving Mechanics</span></h1>
-                <p class="content-subtitle">
-                    Follow the capital lifecycle: Discover how user catalog requests trigger automated sourcing evaluation, Purchase Order execution, and automated asset generation at the loading dock.
-                </p>
-            </div>
+<!-- 3. Purchase Orders & Lines -->
+<section class="content-section" id="po-lifecycle">
+<h2>Purchase orders</h2>
+<p>The header describes the deal. The lines describe the goods.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Purchase order, <code>proc_po</code></th><th>Purchase order line, <code>proc_po_item</code></th></tr></thead><tbody><tr><td>Vendor, from <code>core_company</code></td><td>Purchase order it belongs to</td></tr>
+<tr><td>Ship to: the receiving stockroom</td><td>Model, or the supplier’s catalog item</td></tr>
+<tr><td>Ship and bill details, contract, terms</td><td>Ordered, received and remaining quantity</td></tr>
+<tr><td>Total cost, added up from the lines</td><td>List price, unit cost and total</td></tr>
+<tr><td>Status: Requested, Ordered, Received, Canceled</td><td>Status: Requested, Pending delivery, Received, Canceled</td></tr>
+<tr><td>Ordered, expected and received dates</td><td>Request line it was bought for</td></tr></tbody></table></div>
+<p>If money lives in another system, decide early which side is the master. Usually the finance system owns the order and ServiceNow owns the goods: orders come in through an integration, and receipts go back.</p>
+</section>
 
-            <!-- 1. Service Catalog Pipeline -->
-            <section class="content-section" id="catalog-pipeline">
-                <h2>1. The Service Catalog Sourcing Pipeline</h2>
-                <p>
-                    In an enterprise running ServiceNow HAM Pro, hardware acquisition rarely starts as an ad-hoc purchase. It begins when an employee, project manager, or automated onboarding workflow requests hardware through the <strong>Service Catalog</strong>.
-                </p>
-                <p>
-                    The catalog request progresses through a 3-tier transactional hierarchy:
-                </p>
-                <ul>
-                    <li><strong>Request (<code>sc_request</code>):</strong> The shopping cart container capturing total financial approval, requester information, and billing cost center.</li>
-                    <li><strong>Requested Item (<code>sc_req_item</code> / RITM):</strong> The specific hardware item requested (e.g., "Developer Laptop Bundle: Apple MacBook Pro 16 + Dual Dell 4K Monitors").</li>
-                    <li><strong>Catalog Task (<code>sc_task</code>):</strong> The fulfillment instructions for technical teams (e.g., provisioning, asset tagging, imaging).</li>
-                </ul>
+<!-- 4. Receiving Slips & Creation -->
+<section class="content-section" id="receiving-mechanics">
+<h2>Receiving</h2>
+<p>Receiving is where a promise becomes a record. Each delivery makes one receiving slip (<code>proc_rec_slip</code>), with one line (<code>proc_rec_slip_item</code>) for each purchase order line in the box. Ten laptops ordered and six delivered gives a slip for six, and four stay outstanding.</p>
+<p>What happens for each line:</p>
+<ol><li>For serialized models, one <code>alm_hardware</code> record is created <strong>per unit</strong>. For consumables, one record is created, or an existing one has its quantity increased.</li><li>Each asset takes its model, cost and vendor from the purchase order line, and its stockroom from the slip.</li><li>State becomes In stock. The substate is Available, or Reserved if the line was bought for a request.</li><li>The model category creates a CI for each asset that needs one.</li><li>The purchase order line’s received quantity goes up. When every line is complete, so is the order.</li></ol>
+<h3>The receiving page in the workspace</h3>
+<p>Newer versions of Hardware Asset Workspace replace all of that with one page, whatever the source: purchase order, transfer, repair, refresh or nothing at all.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Rule</th><th>Detail</th></tr></thead><tbody><tr><td>One identifier is required</td><td>Serial number, asset tag or MAC address</td></tr>
+<tr><td>Existing assets are found first</td><td>Search by tag or serial number. Receiving it closes the receive task of the workflow it belongs to</td></tr>
+<tr><td>Bulk receiving uses a spreadsheet</td><td>An Excel template, checked for duplicates and quantities. Needs <code>ham_admin</code></td></tr>
+<tr><td>Consumables from a shipment</td><td>Must be received in full, not in part</td></tr>
+<tr><td>Roles</td><td><code>inventory_user</code> can receive. Creating an asset at the same time also needs <code>asset</code></td></tr></tbody></table></div>
+</section>
 
-                <div class="diagram-block" style="margin: 28px 0;">
-                    <div class="diagram-title">End-to-End Procurement, Sourcing &amp; Asset Creation Flow</div>
-                    <div class="mermaid">
-                    graph TD
-                        Req["Catalog Request<br/>(sc_request / sc_req_item)"] --> Approval{"Financial Approval<br/>Manager / Cost Center"}
-                        Approval -->|Approved| Sourcing["Sourcing Engine<br/>clm_sourcing"]
-                        
-                        Sourcing --> StockCheck{"Local Stockroom<br/>Available?"}
-                        StockCheck -->|Yes| LocalPick["Reserve and Generate<br/>Warehouse Pick Task"]
-                        
-                        StockCheck -->|No| RegionalCheck{"Regional Hub<br/>Available?"}
-                        RegionalCheck -->|Yes| GenTO["Generate Transfer Order<br/>(alm_transfer_order)"]
-                        
-                        RegionalCheck -->|No| GenPO["Generate Purchase Order<br/>(proc_po / proc_po_item)"]
-                        GenPO --> Vendor["Send EDI / API to Vendor<br/>(Dell / Apple / CDW)"]
-                        
-                        Vendor --> Ship["Freight Shipment In Transit<br/>(ASN Ingested)"]
-                        Ship --> Dock["Loading Dock Arrival<br/>Receiving Slip (proc_rec_slip)"]
-                        
-                        Dock --> AutoAsset["Automated Asset Generation<br/>alm_hardware created"]
-                        AutoAsset --> Link["Asset Linked to RITM and Reserved<br/>State: In Stock / Reserved"]
-                        
-                        classDef default fill:#161b26,stroke:#334155,stroke-width:1px,color:#f8fafc
-                        classDef highlight fill:#161b26,stroke:#10b981,stroke-width:2px,color:#f8fafc
-                        classDef blue fill:#161b26,stroke:#3b82f6,stroke-width:2px,color:#f8fafc
-                        classDef amber fill:#161b26,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-                        class Sourcing,AutoAsset highlight
-                        class GenPO,GenTO blue
-                        class StockCheck,RegionalCheck amber
-                    </div>
-                </div>
-            </section>
+<!-- 5. ASN Manifest Ingestion -->
+<section class="content-section" id="asn-edi">
+<h2>Getting serial numbers before the box</h2>
+<p>Typing serial numbers at a loading dock is slow, and it is where most errors begin. Many suppliers send an <strong>advance shipment notice</strong> when goods leave, listing what is in each box. In electronic trading it is message 856, and the purchase order itself is 850.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Moment</th><th>What you can record</th><th>Asset state</th></tr></thead><tbody><tr><td>Order placed</td><td>Purchase order line</td><td>No asset yet, or On order if you create them early</td></tr>
+<tr><td>Supplier ships</td><td>Serial numbers and tracking number, from the notice</td><td>In transit</td></tr>
+<tr><td>Box arrives</td><td>A scan that matches a serial number you already have</td><td>In stock, Available or Reserved</td></tr>
+<tr><td>Before handover</td><td>Enrolment in Autopilot, Apple Business Manager or similar</td><td>In stock, Reserved</td></tr></tbody></table></div>
+<p>You do not need electronic trading to benefit. A spreadsheet from the supplier, loaded through an import set, gives you the same head start.</p>
+</section>
 
-            <!-- 2. Sourcing Engine Decisions -->
-            <section class="content-section" id="sourcing-engine">
-                <h2>2. Sourcing Engine Decisions</h2>
-                <p>
-                    When a catalog item is configured with a valid hardware model (<code>cmdb_hardware_product_model</code>) and the <code>Sourceable</code> flag is true, ServiceNow activates the <strong>Sourcing Engine</strong>. Instead of blindly issuing purchase orders and wasting budget, the engine evaluates existing enterprise stock across three operational pathways:
-                </p>
+<!-- Navigation Links -->
 
-                <div class="grid-3" style="margin-top: 20px;">
-                    <div class="card-basic">
-                        <div style="color: var(--accent-primary); font-weight: 700; margin-bottom: 6px;">Path 1: Local Allocation</div>
-                        <h4>Immediate Stock Fulfillment</h4>
-                        <p>
-                            If an asset of the requested model is currently sitting in the requester's local office stockroom in state <code>In Stock / Available</code>, the system immediately reserves it:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li>Asset state transitions to <code>In Stock / Reserved</code>.</li>
-                            <li>Binds <code>alm_hardware.request_line</code> directly to the RITM.</li>
-                            <li>Generates a local stockroom staging/picking task.</li>
-                        </ul>
-                    </div>
+<section class="content-section" id="states-by-step">
+<h2>What each step writes</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Step</th><th>Record</th><th>Asset state</th></tr></thead><tbody><tr><td>Employee orders a laptop</td><td><code>sc_request</code>, <code>sc_req_item</code></td><td>No asset yet</td></tr>
+<tr><td>Approved, stock available</td><td>Asset reserved, or <code>alm_transfer_order</code> created</td><td>In stock, Reserved</td></tr>
+<tr><td>Approved, nothing in stock</td><td><code>proc_po</code>, <code>proc_po_item</code></td><td>On order, if assets are pre-created</td></tr>
+<tr><td>Delivery arrives</td><td><code>proc_rec_slip</code>, <code>proc_rec_slip_item</code></td><td>In stock, Available or Reserved</td></tr>
+<tr><td>Tagged and prepared</td><td><code>sc_task</code> or asset task</td><td>In stock, Reserved</td></tr>
+<tr><td>Handed over</td><td><code>alm_hardware</code> updated</td><td>In use, with Assigned to filled in</td></tr></tbody></table></div>
+<p>The purchase order line and the requested item both stay linked to the asset, through <code>purchase_line</code> and <code>request_line</code>. That gives you the whole story from request to user.</p>
+</section>
 
-                    <div class="card-basic">
-                        <div style="color: var(--accent-secondary); font-weight: 700; margin-bottom: 6px;">Path 2: Transfer Order</div>
-                        <h4>Inter-Stockroom Logistics</h4>
-                        <p>
-                            If the local stockroom is depleted but a regional warehouse has surplus inventory, the engine generates an <strong>Automated Transfer Order</strong>:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li>Selects the nearest warehouse based on location hierarchy.</li>
-                            <li>Reserves the asset at the source stockroom.</li>
-                            <li>Initiates shipping prep and freight carrier tracking.</li>
-                        </ul>
-                    </div>
+<section class="content-section" id="receiving-problems">
+<h2>Common receiving problems</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Problem</th><th>Cause</th><th>Fix</th></tr></thead><tbody><tr><td>Received quantity cannot be saved</td><td>More than ordered</td><td>Correct the order line, or receive the extra on its own order</td></tr>
+<tr><td>Assets created without serial numbers</td><td>Received in bulk without scanning</td><td>Receive with the mobile app and scan each unit</td></tr>
+<tr><td>Assets created but no CI</td><td>The model category has no CI class</td><td>Set it before receiving. It locks once assets exist</td></tr>
+<tr><td>Duplicate CIs after discovery</td><td>Serial number missing or typed differently</td><td>Match on serial number, and clean it on the way in</td></tr></tbody></table></div>
+</section>
 
-                    <div class="card-basic">
-                        <div style="color: var(--accent-tertiary); font-weight: 700; margin-bottom: 6px;">Path 3: Vendor Procurement</div>
-                        <h4>Purchase Order Generation</h4>
-                        <p>
-                            When enterprise-wide inventory is exhausted, the engine initiates vendor procurement:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li>Combines like requests into batch PO lines.</li>
-                            <li>Applies negotiated vendor contract discount tiers.</li>
-                            <li>Routes for secondary financial authorization if PO exceeds threshold.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3. Purchase Orders & Lines -->
-            <section class="content-section" id="po-lifecycle">
-                <h2>3. Purchase Orders &amp; Line Items</h2>
-                <p>
-                    A <strong>Purchase Order (PO)</strong> is a legally binding contract sent to a hardware manufacturer or distributor. In ServiceNow, procurement is structured into header records and granular line items.
-                </p>
-
-                <div class="grid-2" style="margin-top: 20px;">
-                    <div class="card-basic">
-                        <h3>Purchase Order (<code>proc_po</code>)</h3>
-                        <p>
-                            The parent commercial instrument containing enterprise procurement metadata:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>PO Number:</strong> Standard tracking string (e.g., <code>PO100482</code>).</li>
-                            <li><strong>Vendor:</strong> Master company record from <code>core_company</code> (e.g., Dell Direct).</li>
-                            <li><strong>Ship-to Stockroom:</strong> Target delivery warehouse (<code>alm_stockroom</code>).</li>
-                            <li><strong>Total Amount:</strong> Aggregated sum of all child PO lines.</li>
-                            <li><strong>Status:</strong> Requested, Approved, Ordered, Received, Canceled.</li>
-                        </ul>
-                    </div>
-
-                    <div class="card-basic">
-                        <h3>PO Line Item (<code>proc_po_item</code>)</h3>
-                        <p>
-                            The atomic line item specifying exact hardware items, quantities, and cost centers:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Model:</strong> References <code>cmdb_hardware_product_model</code>.</li>
-                            <li><strong>Vendor Part Number:</strong> Manufacturer SKU identifier.</li>
-                            <li><strong>Ordered Quantity:</strong> Total units purchased.</li>
-                            <li><strong>Unit Cost:</strong> Contracted unit purchase price.</li>
-                            <li><strong>Cost Center / GL Account:</strong> General ledger budget code for ERP reconciliation (SAP/Oracle Financials).</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. Receiving Slips & Creation -->
-            <section class="content-section" id="receiving-mechanics">
-                <h2>4. Receiving Slips &amp; Automated Asset Generation</h2>
-                <p>
-                    When delivery trucks arrive at an enterprise loading dock, warehouse technicians process shipments through the <strong>Receiving</strong> interface. In HAM Pro, receiving is where financial promises translate into physical tracked records.
-                </p>
-
-                <div class="grid-2" style="margin-top: 20px;">
-                    <div class="card-basic">
-                        <h4>Receiving Slip (<code>proc_rec_slip</code>)</h4>
-                        <p>
-                            Represents the physical delivery event. Tracks the carrier tracking number, packing slip invoice number, receiving stockroom, and receiving technician timestamp.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>Receiving Slip Item (<code>proc_rec_slip_item</code>)</h4>
-                        <p>
-                            Child records detailing the quantity received against each specific PO line. Automatically handles <strong>partial shipments</strong> (e.g., 50 servers ordered on Line 1; 30 received on Monday, 20 on Wednesday).
-                        </p>
-                    </div>
-                </div>
-
-                <div class="info-card info-card--important" style="margin-top: 24px;">
-                    <div class="info-card-title">The Automated Asset Creation Trigger</div>
-                    <p>
-                        When a technician clicks <strong>Receive</strong> on a Receiving Slip Line, ServiceNow executes the core receiving engine:
-                    </p>
-                    <ol style="margin: 8px 0 0 20px; line-height: 1.8;">
-                        <li>It reads the ordered quantity and model category. If the category is serialized hardware (<code>alm_hardware</code>), it immediately inserts $N$ separate records in <code>alm_hardware</code>.</li>
-                        <li>It automatically applies the stockroom location from the receiving slip header.</li>
-                        <li>It sets the initial Asset State to <code>In Stock</code> and Substate to <code>Available</code> (or <code>Reserved</code> if pre-allocated to an RITM).</li>
-                        <li>It sets the Asset <code>cost</code> equal to the unit cost from the PO line, permanently recording acquisition basis for financial depreciation.</li>
-                        <li>It immediately fires the <code>AssetAndCISynchronizer</code> to generate corresponding records in <code>cmdb_ci_hardware</code>.</li>
-                    </ol>
-                </div>
-            </section>
-
-            <!-- 5. ASN Manifest Ingestion -->
-            <section class="content-section" id="asn-edi">
-                <h2>5. Advanced Shipment Notification (ASN) &amp; EDI Ingestion</h2>
-                <p>
-                    In mature enterprise environments, waiting for physical boxes to arrive before entering data into ServiceNow introduces bottlenecks. Top-tier hardware vendors (Dell, HP, Lenovo, Apple) provide automated <strong>Advanced Shipment Notifications (ASN / EDI 856)</strong>.
-                </p>
-                <div class="data-table-wrapper" style="margin-top: 16px;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Procurement Milestone</th>
-                                <th>Data Ingestion Mechanism</th>
-                                <th>Asset State in ServiceNow</th>
-                                <th>Business Benefit</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>PO Placed</strong></td>
-                                <td>ServiceNow IntegrationHub EDI 850</td>
-                                <td><em>None (PO Line created)</em></td>
-                                <td>Locks in contracted pricing and triggers vendor manufacturing queue.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Vendor Ships (ASN)</strong></td>
-                                <td>Inbound EDI 856 / Vendor API</td>
-                                <td><code>In Stock / In Transit</code></td>
-                                <td>Pre-populates serial numbers, MAC addresses, and carrier tracking before physical arrival.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Dock Scanned</strong></td>
-                                <td>Agent Mobile Barcode Scan</td>
-                                <td><code>In Stock / Available</code></td>
-                                <td>Scan matches pre-staged ASN serials in under 2 seconds; zero manual typing errors.</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Automated Pre-Imaging</strong></td>
-                                <td>PXE Boot / Intune Autopilot / Jamf</td>
-                                <td><code>In Stock / Staged</code></td>
-                                <td>Serial number binds to Microsoft Autopilot hash; laptop configured automatically.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Navigation Links -->
-            <nav class="page-nav" style="margin-top: 40px;">
-                <a href="/ham/data-model" class="page-nav-link">
-                    <span class="page-nav-label">Previous Section</span>
-                    <span class="page-nav-title">Asset &amp; CI Data Model</span>
-                </a>
-                <a href="/ham/inventory" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Section</span>
-                    <span class="page-nav-title">Stockrooms, Transfers &amp; Audits</span>
-                </a>
-            </nav>
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="contracts">
+<h2>Leases, warranties and contracts</h2>
+<p><code>ast_contract</code> holds the agreement, and <code>clm_m2m_contract_asset</code> lists the assets it covers. A lease contract attached to a purchase order covers its assets when they are received. Use renewal requests (<code>sn_contract_renewal_request</code>) so that ending a contract is a decision and not a surprise. <code>fm_expense_line</code> collects one-off and recurring costs, and is what total cost of ownership adds up.</p>
+</section>

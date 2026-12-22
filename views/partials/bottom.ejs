@@ -1,0 +1,52 @@
+<footer class="foot">
+    <p>SNLearn is an independent study guide. It is not affiliated with ServiceNow.</p>
+    <p>Table names were checked against the ServiceNow product documentation (Zurich to Brazil). Your instance may differ, so confirm in its dictionary.</p>
+</footer>
+
+<dialog class="sheet search" id="search" aria-label="Search">
+    <form method="dialog" class="search-head">
+        <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8 17.5 17.5"/></svg>
+        <input id="searchBox" type="search" placeholder="Search pages, topics and tables" autocomplete="off" autocapitalize="off" spellcheck="false" aria-controls="searchList" aria-label="Search pages, topics and tables">
+        <button value="close" class="quiet">Close</button>
+    </form>
+    <div class="search-list" id="searchList" role="listbox" aria-label="Results"></div>
+</dialog>
+
+<dialog class="sheet settings" id="settings" aria-labelledby="settingsTitle">
+    <div class="sheet-head"><h2 id="settingsTitle">Display</h2><button type="button" class="quiet" data-close>Done</button></div>
+    <fieldset class="themes">
+        <legend>Theme</legend>
+        <p class="hint">Named after ServiceNow’s city releases.</p>
+        <div class="theme-grid" id="themeGrid"></div>
+    </fieldset>
+    <fieldset class="seg-row">
+        <legend>Text size</legend>
+        <div class="seg" id="textSize" role="radiogroup" aria-label="Text size">
+            <button type="button" role="radio" data-v="s">Small</button><button type="button" role="radio" data-v="m">Normal</button><button type="button" role="radio" data-v="l">Large</button><button type="button" role="radio" data-v="xl">Largest</button>
+        </div>
+    </fieldset>
+    <fieldset class="switches">
+        <legend>Effects</legend>
+        <label><span>Cards tilt under the pointer</span><input type="checkbox" role="switch" data-pref="tilt"></label>
+        <label><span>Trains run on the home map</span><input type="checkbox" role="switch" data-pref="trains"></label>
+        <label><span>Routes draw themselves behind the page</span><input type="checkbox" role="switch" data-pref="backdrop"></label>
+        <label class="fine"><span>Ring follows the cursor</span><input type="checkbox" role="switch" data-pref="ringCursor"></label>
+        <p class="hint" id="motionNote" hidden>Your device asks for reduced motion, so moving effects stay off.</p>
+    </fieldset>
+    <details class="keys">
+        <summary>Keyboard shortcuts</summary>
+        <dl>
+            <div><dt><kbd>Ctrl K</kbd> or <kbd>/</kbd></dt><dd>Search</dd></div>
+            <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Previous and next page in the module</dd></div>
+            <div><dt><kbd>Alt T</kbd></dt><dd>Open these settings</dd></div>
+            <div><dt><kbd>Alt I</kbd></dt><dd>Switch between light and dark</dd></div>
+            <div><dt><kbd>Alt Z</kbd></dt><dd>Hide everything except the page</dd></div>
+        </dl>
+    </details>
+    <button type="button" class="quiet reset" id="resetPrefs">Reset display settings</button>
+</dialog>
+
+<script src="/scripts/site.js" defer></script>
+<% (locals.scripts || []).forEach(s => { %><script src="<%= s %>" defer></script><% }) %>
+</body>
+</html>

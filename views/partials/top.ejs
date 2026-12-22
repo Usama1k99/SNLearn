@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title><%= title %><%= title.includes('SNLearn') ? '' : ' | SNLearn' %></title>
+    <meta name="description" content="<%= locals.description || 'A map of ServiceNow: six modules, every table behind them, and records you can click through.' %>">
+    <meta name="color-scheme" content="light dark">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <script src="/scripts/boot.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400..800;1,400..700&family=Atkinson+Hyperlegible+Mono:wght@400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles/site.css">
+    <% (locals.styles || []).forEach(s => { %><link rel="stylesheet" href="<%= s %>"><% }) %>
+</head>
+<%
+    const here = locals.active || '';
+    const line = modules.some(m => m.id === here) ? here : (locals.lineId || '');
+%>
+<body<% if (line) { %> data-line="<%= line %>"<% } %>>
+<a class="skip" href="#main">Skip to content</a>
+<header class="bar" id="bar">
+    <a class="brand" href="/" aria-label="SNLearn home">
+        <svg viewBox="0 0 34 24" width="34" height="24" aria-hidden="true"><path d="M2 19H9L17 11H32" fill="none" stroke="var(--line-itsm)" stroke-width="4"/><path d="M2 5H11L17 11" fill="none" stroke="var(--line-secops)" stroke-width="4"/><circle cx="17" cy="11" r="5.5" fill="var(--ground)" stroke="var(--ink)" stroke-width="3"/></svg>
+        <span>SNLearn</span>
+    </a>
+    <% if (locals.page && line) { %>
+    <a class="bar-here" href="/<%= line %>"><i class="dot" data-line="<%= line %>"></i><span><%= locals.page.title %></span></a>
+    <% } %>
+    <nav class="bar-nav" id="barNav" aria-label="Modules">
+        <% modules.forEach(m => { %>
+        <a href="<%= m.url %>" data-line="<%= m.id %>"<% if (here === m.id) { %> aria-current="true"<% } %>><i class="dot"></i><%= m.short %></a>
+        <% }) %>
+        <a href="/tables"<% if (here === 'tables') { %> aria-current="true"<% } %>>Tables</a>
+    </nav>
+    <div class="bar-tools">
+        <button class="find" type="button" data-open="search"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5"/><path d="M12.8 12.8 17.5 17.5"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
+        <button class="tool" type="button" data-open="settings" aria-label="Display settings" title="Display settings"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 6h7M14 6h3M3 14h3M10 14h7"/><circle cx="12" cy="6" r="2"/><circle cx="8" cy="14" r="2"/></svg></button>
+        <button class="tool menu" type="button" id="menuBtn" aria-label="Menu" aria-expanded="false" aria-controls="barNav"><svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true"><path d="M3 6h14M3 14h14"/></svg></button>
+    </div>
+    <% if (locals.page) { %><div class="progress" aria-hidden="true"><i id="progress"></i></div><% } %>
+</header>

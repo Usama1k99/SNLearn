@@ -1,314 +1,118 @@
-<%- include('../../partials/head', { title: 'Discovery & Normalization — SAM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'sam' }) %>
+<!-- 1. Discovery Pipeline -->
+<section class="content-section" id="discovery-pipeline">
+<h2>Where installs come from</h2>
+<div class="diagram-block"><div class="diagram-title">Every source goes through the same door</div><div class="mermaid">
+graph LR
+  A["Discovery"] --&gt; I
+  B["Agent Client Collector"] --&gt; I
+  C["Service Graph connectors&lt;br/&gt;Intune, Jamf, Tanium"] --&gt; I
+  I["Identification and&lt;br/&gt;Reconciliation Engine"] --&gt; CI["The device"]
+  I --&gt; S["cmdb_sam_sw_install"]
+  CI --- S
+  S --&gt; N["Normalization"]
+  class I key
+</div></div>
+<p>The Identification and Reconciliation Engine finds the device first, by serial number and similar facts, and attaches the software to it. If you load installs with a transform map instead, the same laptop can appear twice, and everything on it counts twice.</p>
+<h3>Many installs, one discovery model</h3>
+<p>Installs with the same publisher, product and version text share one <strong>discovery model</strong>. Ten thousand laptops with the same browser make ten thousand installs and one discovery model. You only ever clean the discovery model.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'sam', moduleLabel: 'SAM', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-            
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#discovery-pipeline" class="toc-link">Discovery Pipeline</a>
-                    <a href="#normalization-engine" class="toc-link">4-Tier Match Engine</a>
-                    <a href="#ppn-dmap" class="toc-link">PPNs & Discovery Maps</a>
-                    <a href="#content-service" class="toc-link">Content Delivery Service (CDS)</a>
-                    <a href="#statuses" class="toc-link">All Normalization Statuses</a>
-                    <a href="#custom-rules" class="toc-link">Custom Rules & In-House Apps</a>
-                </nav>
-            </div>
-        </aside>
+<!-- 2. Normalization Engine -->
+<section class="content-section" id="normalization-engine">
+<h2>What normalization does</h2>
+<p>It reads the discovered text and fills in clean values beside it, one after the other.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Step</th><th>Discovered</th><th>Normalized</th></tr></thead><tbody><tr><td>Publisher</td><td>Microsoft Corporation</td><td>Microsoft</td></tr>
+<tr><td>Product</td><td>Microsoft SQL Server 2022 (64-bit)</td><td>SQL Server</td></tr>
+<tr><td>Version</td><td>16.0.1000.6</td><td>2022</td></tr>
+<tr><td>Edition</td><td>Standard Edition</td><td>Standard</td></tr>
+<tr><td>Platform, language</td><td>x64, en-us</td><td>Windows, English</td></tr></tbody></table></div>
+<p>The original text stays, in the <code>discovered_</code> fields, so you can always see what the scanner said.</p>
+<h3>Edition is where the money is</h3>
+<p>SQL Server Enterprise costs several times as much per core as Standard. If the scanner does not report the edition, SAM has to guess or leave it empty. For database products, check that your source collects it. Discovery does this with a database credential. Without one it sees only that something is installed.</p>
+</section>
 
-        <div class="irm-content">
-            
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a><span class="breadcrumb-sep">›</span><a href="/sam">SAM</a><span class="breadcrumb-sep">›</span><span>Discovery & Normalization</span>
-                </div>
-                <h1 class="content-title">Discovery, Normalization & <span class="gradient-text">The Content Service</span></h1>
-                <p class="content-subtitle">
-                    Transforming raw, inconsistent registry strings and scanner artifacts into canonical Publisher, Product, Version, and Edition signatures to make licensing calculations mathematically valid.
-                </p>
-            </div>
+<!-- 3. PPN & DMAP -->
+<section class="content-section" id="ppn-dmap">
+<h2>Part numbers and discovery maps</h2>
+<p>Two parts of the content library save most of the typing.</p>
+<div class="feature-grid">
+<div class="feature-card"><h4>Publisher part number</h4>
+<p>The code on the invoice. Look it up in the Software Product Definitions list and choose it on an entitlement, and product, version, edition, metric, language and pack size are filled in for you. If the software model does not exist yet, it is created.</p>
+</div>
+<div class="feature-card"><h4>Discovery map</h4>
+<p>The conditions that say which discovery models belong to a software model: publisher is Microsoft, product is SQL Server, version is 2022, edition is Standard. The library supplies these as well, in <code>samp_sw_entitlement_definition</code>.</p>
+</div>
+</div>
+<p>Because both come from the same library, an entitlement made from a part number and an install found by a scanner end up at the same software model without anyone linking them.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">When they do not meet</div><p>Open the software model and read its version and edition conditions. “Is 2022” and “starts with 16” describe the same product and will never match each other.</p></div>
+</section>
 
-            <!-- 1. Discovery Pipeline -->
-            <section class="content-section" id="discovery-pipeline">
-                <h2>The Discovery Ingestion Pipeline</h2>
-                <p>
-                    Software Asset Management is only as reliable as the raw inventory fed into it. In modern enterprise environments, software data originates from multiple concurrent sources, ranging from endpoint management tools to virtualization hypervisors and SaaS APIs.
-                </p>
+<!-- 4. Content Service -->
+<section class="content-section" id="content-service">
+<h2>The content library</h2>
+<p>ServiceNow maintains a library of publishers, products, part numbers, life cycles, suites and downgrade rights. Your instance downloads changes every week.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Kind of content</th><th>Used for</th></tr></thead><tbody><tr><td>Products and patterns</td><td>Recognising discovered text</td></tr>
+<tr><td>Part numbers</td><td>Creating entitlements</td></tr>
+<tr><td>Life cycles</td><td>End-of-support dates</td></tr>
+<tr><td>Suites</td><td>Knowing that Word, Excel and Outlook together may be one licence</td></tr>
+<tr><td>Downgrade rights</td><td>Knowing which older versions a licence covers</td></tr></tbody></table></div>
+<h3>Sharing back</h3>
+<p>You can choose to share discovery models that were not recognised. ServiceNow researches them and adds them to the library for everyone. Names of people, devices and your company are not part of what is sent. Ask your security team first, and then turn it on. Without it, the same unknown products will still be unknown next year.</p>
+</section>
 
-                <div class="diagram-block">
-                    <div class="diagram-title">Multi-Source Ingestion through the IRE Framework</div>
-                    <div class="mermaid">
-                    graph LR
-                        SCCM["Microsoft SCCM / MECM<br/>Windows Endpoints"] --> SGC["Service Graph Connectors<br/>Identification & Reconciliation Engine (IRE)"]
-                        JAMF["Jamf Pro<br/>macOS Devices"] --> SGC
-                        INTUNE["Microsoft Intune<br/>Mobile & Remote PCs"] --> SGC
-                        ACC["Agent Client Collector<br/>ACC-V Real-Time Process"] --> SGC
-                        DISC["Network IP Discovery<br/>Data Center Discovery"] --> SGC
+<!-- 5. All Normalization Statuses -->
+<section class="content-section" id="statuses">
+<h2>Normalization statuses</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Status</th><th>What was recognised</th><th>What you do</th></tr></thead><tbody><tr><td>Normalized</td><td>Publisher, product and version</td><td>Nothing</td></tr>
+<tr><td>Partially Normalized</td><td>Publisher and product</td><td>Fill in the version if it changes the licence. Often it does not</td></tr>
+<tr><td>Publisher Normalized</td><td>Publisher only</td><td>Find out what the product is, and fill it in</td></tr>
+<tr><td>Match Not Found</td><td>Nothing</td><td>Decide whether it is your own application or something new to the library</td></tr>
+<tr><td>Manually Normalized</td><td>A person filled in the missing part</td><td>Review once a year</td></tr>
+<tr><td>New</td><td>Normalization has not run yet</td><td>Wait for the job, or run it</td></tr></tbody></table></div>
+<p>Products that need no licence, such as drivers and patches, count as Normalized with only publisher and product.</p>
+<p>Do not try to reach 100%. Sort by number of installs, and stop when what remains is small and free. The last few percent are mostly single copies of things nobody will ever ask about.</p>
+</section>
 
-                        SGC --> INSTALL["cmdb_sam_sw_install<br/>Software Installations"]
-                        INSTALL --> ENGINE["SAM Normalization Engine<br/>Matches against Content Library"]
+<!-- 6. Custom Rules & In-House Apps -->
+<section class="content-section" id="custom-rules">
+<h2>Software only you have</h2>
+<p>For in-house applications, and products the library does not know, add your own.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>You need</th><th>Use</th><th>Table</th></tr></thead><tbody><tr><td>A product that is not in the library</td><td>A custom software product</td><td><code>samp_custom_sw_product</code></td></tr>
+<tr><td>To recognise it whenever it is discovered</td><td>A pattern normalization rule</td><td><code>samp_pattern_normalization_rule</code></td></tr></tbody></table></div>
+<p>Pattern rules run before the library’s own. Keep the pattern narrow: “starts with Acme Label Printer” is safe, and “contains Printer” will claim every driver in the company.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Background script: what is still unknown, most installed first</span></div><pre><code class="language-javascript">var ga = new GlideAggregate('cmdb_sam_sw_install');
+ga.addQuery('discovery_model.normalization_status', 'match_not_found');
+ga.addAggregate('COUNT');
+ga.groupBy('discovery_model');
+ga.orderByAggregate('COUNT');
+ga.setLimit(25);
+ga.query();
+while (ga.next()) {
+    gs.info(ga.getAggregate('COUNT') + '  ' + ga.getDisplayValue('discovery_model'));
+}</code></pre></div>
+</section>
 
-                        classDef source fill:#1e1e2f,stroke:#3b82f6,stroke-width:2px,color:#fff
-                        classDef ire fill:#1e1e2f,stroke:#8b5cf6,stroke-width:2px,color:#fff
-                        classDef target fill:#1e1e2f,stroke:#10b981,stroke-width:2px,color:#fff
+<!-- Page Navigation Footer -->
 
-                        class SCCM,JAMF,INTUNE,ACC,DISC source
-                        class SGC ire
-                        class INSTALL,ENGINE target
-                    </div>
-                </div>
+<section class="content-section" id="statuses-exact">
+<h2>What each status lets you do</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Status</th><th>Matched on</th><th>You can still edit</th></tr></thead><tbody><tr><td>Normalized</td><td>Publisher, product and version</td><td>Normally nothing</td></tr>
+<tr><td>Partially Normalized</td><td>Publisher and product</td><td>Version</td></tr>
+<tr><td>Publisher Normalized</td><td>Publisher</td><td>Product and version</td></tr>
+<tr><td>Match Not Found</td><td>Nothing</td><td>All three</td></tr>
+<tr><td>Manually Normalized</td><td>You filled it in</td><td>Set automatically when you edit</td></tr>
+<tr><td>New</td><td>Not processed yet</td><td>Wait for the job</td></tr></tbody></table></div>
+<p>Adding the missing values by hand moves the model to <strong>Manually Normalized</strong>. Before you do that for the tenth time, write a pattern rule (<code>samp_pattern_normalization_rule</code>), so the next version is handled too.</p>
+</section>
 
-                <div class="info-card info-card--important">
-                    <div class="info-card-title">Role of the Identification & Reconciliation Engine (IRE)</div>
-                    <p>
-                        A developer must never bypass the IRE when ingesting software inventory. If an employee connects their laptop to the corporate network where both Microsoft Intune and SCCM report software, importing data via legacy Transform Maps will create duplicate CIs. 
-                    </p>
-                    <p>
-                        Service Graph Connectors utilize the IRE to identify the host machine first (by serial number, MAC address, and BIOS UUID). Software records are then attached to the single verified CI, preventing duplicate installations from inflating license deficit counts.
-                    </p>
-                </div>
-            </section>
-
-            <!-- 2. Normalization Engine -->
-            <section class="content-section" id="normalization-engine">
-                <h2>The 4-Tier Normalization Hierarchy</h2>
-                <p>
-                    Software vendors compile applications with arbitrary, messy metadata. A single software product like <strong>Adobe Acrobat Pro</strong> can be reported by discovery tools with over 80 variations: <em>"Adobe Sys Inc Acrobat DC"</em>, <em>"Acrobat Pro DC 2023.001"</em>, or <em>"ADOBE ACROBAT"</em>.
-                </p>
-                <p>
-                    The SAM Normalization Engine systematically resolves raw strings through a 4-tier hierarchical algorithm:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">The 4-Tier Normalization Sequence</div>
-                    <div class="mermaid">
-                    graph TD
-                        RAW["Raw Installation String<br/>e.g. 'MSFT SQL Svr 2019 Std x64 15.0.2000'"] --> TIER1["Tier 1: Canonical Publisher<br/>Resolves 'MSFT' → 'Microsoft'"]
-                        TIER1 --> TIER2["Tier 2: Product Family<br/>Resolves 'SQL Svr' → 'SQL Server'"]
-                        TIER2 --> TIER3["Tier 3: Major Version<br/>Resolves '15.0.2000' → '2019'"]
-                        TIER3 --> TIER4["Tier 4: Edition & Platform<br/>Resolves 'Std x64' → 'Standard' on Windows"]
-
-                        TIER4 --> RESULT["Canonical Discovery Model<br/>cmdb_sam_sw_discovery_model<br/>Status: Normalized"]
-
-                        classDef raw fill:#1e1e2f,stroke:#ef4444,stroke-width:2px,color:#fff
-                        classDef tier fill:#1e1e2f,stroke:#3b82f6,stroke-width:2px,color:#fff
-                        classDef finish fill:#1e1e2f,stroke:#10b981,stroke-width:2px,color:#fff
-
-                        class RAW raw
-                        class TIER1,TIER2,TIER3,TIER4 tier
-                        class RESULT finish
-                    </div>
-                </div>
-
-                <div class="grid-2" style="margin-top: 20px;">
-                    <div class="card-basic">
-                        <h4>Why Edition Normalization Matters</h4>
-                        <p>
-                            Edition is the single biggest financial differentiator in software licensing. For example, <strong>Microsoft SQL Server Standard</strong> costs approximately $1,800 per 2-core pack, whereas <strong>Microsoft SQL Server Enterprise</strong> costs over $7,100 per 2-core pack. An engine that cannot distinguish editions will produce false multi-million dollar reconciliation variances.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>Platform Standardization</h4>
-                        <p>
-                            Some vendors (like Adobe and JetBrains) license products differently across operating systems. The engine normalizes platform tags (Windows, macOS, Linux, UNIX) into standardized choice values to ensure cross-platform bundles and single-platform licenses are applied accurately.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3. PPN & DMAP -->
-            <section class="content-section" id="ppn-dmap">
-                <h2>Publisher Part Numbers (PPNs) & Discovery Maps (DMAPs)</h2>
-                <p>
-                    Two foundational data structures automate the mapping between procurement purchase orders and technical software discovery:
-                </p>
-
-                <div class="accordion">
-                    <div class="accordion-item open">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Publisher Part Numbers (PPNs / SKUs)</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    When an organization purchases software, the vendor invoice contains an industry-standard part number (e.g. <code>7NQ-00292</code> for Microsoft SQL Server Standard 2019 2-Core).
-                                </p>
-                                <p>
-                                    ServiceNow's Content Library maintains a curated dictionary of over <strong>15 million PPNs</strong>. When a license manager enters a PPN into an Entitlement record, SAM Pro automatically populates:
-                                </p>
-                                <ul>
-                                    <li>Publisher, Product, Version, and Edition</li>
-                                    <li>Applicable License Metric (e.g., Per Core)</li>
-                                    <li>Pre-configured Downgrade Rights ladder</li>
-                                    <li>The corresponding Discovery Map (DMAP)</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Discovery Maps (DMAPs)</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    A <strong>Discovery Map</strong> (<code>samp_sw_entitlement_definition</code>) acts as the bridge connecting Discovery Models to Software Models.
-                                </p>
-                                <p>
-                                    Instead of requiring an administrator to manually link every new discovered version of an app to a license, the DMAP defines criteria: <em>"Any Discovery Model where Publisher = Microsoft, Product = SQL Server, Version = 2019, Edition = Standard automatically satisfies this Software Model."</em>
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 4. Content Service -->
-            <section class="content-section" id="content-service">
-                <h2>The Central Content Delivery Service (CDS)</h2>
-                <p>
-                    Software releases, patch versions, and licensing terms change on a daily basis. Maintaining local regex rules for every software vendor in the world is impossible for any single enterprise.
-                </p>
-                <p>
-                    ServiceNow solves this through the <strong>Content Delivery Service (CDS)</strong>:
-                </p>
-
-                <div class="info-card info-card--tip">
-                    <div class="info-card-title">Automated Weekly Synchronization</div>
-                    <p>
-                        Every ServiceNow SAM Pro customer instance securely connects to ServiceNow's central cloud repository. Once a week, a scheduled job (<code>SAM - Download Content Service</code>) downloads newly curated signatures, publisher lifecycle dates (GA, EOS, EOL), and new PPN mappings.
-                    </p>
-                </div>
-
-                <div class="grid-2" style="margin-top: 20px;">
-                    <div class="card-basic">
-                        <h4>Opt-In Crowdsourced Intelligence</h4>
-                        <p>
-                            Enterprises can opt in to the <strong>Content Service Telemetry</strong>. When your discovery tools find an unmapped software string (resulting in a <em>Match Not Found</em> status), the instance strips all proprietary server names, usernames, and IP addresses, sending only the anonymous raw software string to ServiceNow's research team.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>Continuous Human Curation</h4>
-                        <p>
-                            ServiceNow employs dedicated software licensing research teams who review unmapped strings, create new DMAPs, verify version lifecycles with publishers, and publish updates back to the global library in the next weekly update.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 5. All Normalization Statuses -->
-            <section class="content-section" id="statuses">
-                <h2>Comprehensive Breakdown of All Normalization Statuses</h2>
-                <p>
-                    Every Discovery Model evaluates to one of the following statuses in the <code>norm_status</code> field. Managing these statuses is the daily operational responsibility of a SAM Analyst:
-                </p>
-
-                <div class="data-table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Status</th>
-                                <th>Definition & Cause</th>
-                                <th>Impact on Reconciliation</th>
-                                <th>Required Administrator Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><span class="sim-state-badge sim-badge-active">Normalized</span></td>
-                                <td>Full 4-tier match. Publisher, Product, Version, and Edition were definitively identified in the Content Library.</td>
-                                <td>Fully included in reconciliation. Accurate compliance metrics guaranteed.</td>
-                                <td>None. Automated process complete.</td>
-                            </tr>
-                            <tr>
-                                <td><span class="sim-state-badge sim-badge-pending">Partially Normalized</span></td>
-                                <td>Publisher and Product matched, but Version or Edition could not be determined from the discovery string.</td>
-                                <td>Included at high-level, but cannot match edition-specific core licenses (e.g. SQL Standard vs Enterprise).</td>
-                                <td>Inspect the installed machine or package metadata; specify the edition manually or refine discovery pattern.</td>
-                            </tr>
-                            <tr>
-                                <td><span class="sim-state-badge sim-badge-pending">Publisher Normalized</span></td>
-                                <td>Only the vendor name was recognized (e.g. "Oracle"), but the specific software product is unknown.</td>
-                                <td>Ignored during license compliance calculation; counts cannot be mapped to entitlements.</td>
-                                <td>Review product name with application owner; create custom normalization rule.</td>
-                            </tr>
-                            <tr>
-                                <td><span class="sim-state-badge sim-badge-closed">Match Not Found</span></td>
-                                <td>The raw string is completely unrecognized by the Central Content Library. Common for proprietary internal tools.</td>
-                                <td>Completely unmanaged by SAM. Excluded from license compliance.</td>
-                                <td>Determine if commercial or in-house. If commercial, submit to Content Service. If in-house, create Custom Rule.</td>
-                            </tr>
-                            <tr>
-                                <td><span class="sim-state-badge sim-badge-default">Manually Normalized</span></td>
-                                <td>A SAM administrator explicitly overridden the library suggestion or assigned custom fields to the Discovery Model.</td>
-                                <td>Treated as Normalized for all reconciliation calculations.</td>
-                                <td>Periodically review manual overrides to ensure they reflect valid contractual licensing models.</td>
-                            </tr>
-                            <tr>
-                                <td><span class="sim-state-badge sim-badge-default">Ignored</span></td>
-                                <td>Software flagged as non-licensable (e.g., printer drivers, browser extensions, language packs, redistributable C++ runtimes).</td>
-                                <td>Permanently excluded from reconciliation to eliminate report clutter.</td>
-                                <td>None. Set automatically by CDS or manually by administrator rule.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- 6. Custom Rules & In-House Apps -->
-            <section class="content-section" id="custom-rules">
-                <h2>Custom Normalization Rules & In-House Applications</h2>
-                <p>
-                    Every enterprise develops proprietary internal software (e.g. <em>"Acme Risk Portal v3.1"</em>) or purchases niche line-of-business tools not tracked in the global Content Library.
-                </p>
-
-                <div class="info-card">
-                    <div class="info-card-title">Types of Custom Normalization Rules</div>
-                    <ul>
-                        <li><strong>Exact Match Rules:</strong> Matches the raw publisher and product strings character-for-character.</li>
-                        <li><strong>Pattern & Regex Rules:</strong> Uses wildcard matching or Regular Expressions. For example, any software containing <code>Acme_Billing_Client_v*</code> automatically maps to Publisher: <em>Acme Corporation</em>, Product: <em>Billing System</em>.</li>
-                        <li><strong>Version Conversion Rules:</strong> Normalizes build numbers to commercial releases (e.g., mapping build <code>16.0.17126</code> to commercial version <code>2024</code>).</li>
-                    </ul>
-                </div>
-
-                <div class="code-block" style="margin-top: 16px;">
-                    <div class="code-header"><span class="code-lang">JavaScript</span><button class="code-copy">Copy</button></div>
-                    <div class="code-body">
-<pre><code>// Example background script to identify unnormalized custom applications
-var grDiscModel = new GlideRecord('cmdb_sam_sw_discovery_model');
-grDiscModel.addQuery('norm_status', 'match_not_found');
-grDiscModel.addQuery('in_content_library', false);
-grDiscModel.query();
-
-while (grDiscModel.next()) {
-    gs.info('Unmapped Application: ' + grDiscModel.display_name + 
-            ' | Raw Publisher: ' + grDiscModel.publisher + 
-            ' | Count of Installs: ' + grDiscModel.install_count);
-}</code></pre>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/sam/data-model" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Master Data Model &amp; Tables</span>
-                </a>
-                <a href="/sam/saas-and-cloud" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">SaaS &amp; Cloud Subscriptions</span>
-                </a>
-            </nav>
-    
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="product-type">
+<h2>Product type decides what counts</h2>
+<p>Only discovery models with a product type of <strong>Licensable</strong> go through reconciliation.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Type</th><th>Example</th></tr></thead><tbody><tr><td>Licensable</td><td>Microsoft Visio Professional</td></tr>
+<tr><td>Not Licensable</td><td>A free viewer</td></tr>
+<tr><td>Child</td><td>A component of a larger product</td></tr>
+<tr><td>Driver</td><td>A printer driver</td></tr>
+<tr><td>Patch</td><td>An update</td></tr>
+<tr><td>Unknown</td><td>Nobody has decided yet. Look at these</td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Where to start</div><p>Sort discovery models that are not normalized by number of installs, and stop when the remaining ones have fewer than ten. The long tail rarely changes a licence position.</p></div>
+</section>

@@ -1,0 +1,67 @@
+<%- include('partials/top', { styles: ['/styles/home.css'] }) %>
+<% const pageCount = modules.reduce((n, m) => n + m.pages.length, 0); %>
+<main class="home" id="main">
+    <header class="opening">
+        <h1>Learn ServiceNow one line at a time</h1>
+        <div class="opening-side">
+            <p>Six modules, <%= pageCount %> pages, and <%= dict.tables.length %> tables with their fields and references. Ride one module from end to end, or change lines wherever two modules share a table.</p>
+            <p class="actions"><a class="btn" href="/basics/overview">Start with the basics</a> <button type="button" class="btn alt" data-open="search">Look up a table</button></p>
+        </div>
+    </header>
+
+    <figure class="map" id="map" data-trains>
+        <svg viewBox="0 0 <%= map.W %> <%= map.H %>" role="group" aria-label="Map of the six modules. Each stop is a page.">
+            <path class="lake" d="M455 560 C500 470 560 505 640 480 S760 350 850 372 S905 480 985 520 L1010 560Z"/>
+            <path class="lake" d="M880 -10 C870 40 930 70 1000 62 S1110 30 1210 58 V-10Z"/>
+            <% map.lines.forEach(l => { %>
+            <g class="route" data-line="<%= l.id %>">
+                <path class="track" id="track-<%= l.id %>" d="<%= l.d %>"/>
+                <path class="track-hit" d="<%= l.d %>"/>
+                <% l.stations.forEach(s => { %>
+                <a href="<%= s.url %>" class="stop" data-stop="<%= s.url %>" data-name="<%= s.title %>" data-no="<%= l.code %> <%= s.no %>" aria-label="<%= l.short %> <%= s.no %>: <%= s.title %>"><circle class="halo" cx="<%= s.x %>" cy="<%= s.y %>" r="16"/><circle cx="<%= s.x %>" cy="<%= s.y %>" r="6.5"/></a>
+                <% }) %>
+            </g>
+            <% }) %>
+            <g class="trains" aria-hidden="true"></g>
+            <% map.interchanges.forEach(x => { %>
+            <a class="change" href="/tables/<%= x.table %>" aria-label="Interchange: <%= x.table %>, shared by <%= x.names.join(', ') %>">
+                <circle cx="<%= x.at[0] %>" cy="<%= x.at[1] %>" r="13"/>
+                <text x="<%= x.at[0] + x.label[0] %>" y="<%= x.at[1] + x.label[1] %>" text-anchor="<%= x.label[2] %>"><%= x.table %></text>
+            </a>
+            <% }) %>
+            <% map.lines.forEach(l => { const w = l.short.length * 11 + 26, x = Math.max(8, l.start[0] - 26), up = l.id !== 'itsm' && l.id !== 'sam'; %>
+            <a class="terminus" href="<%= l.url %>" data-line="<%= l.id %>" aria-label="<%= l.name %>"><rect x="<%= x %>" y="<%= l.start[1] - 46 %>" width="<%= w %>" height="28" rx="4"/><text x="<%= x + w / 2 %>" y="<%= l.start[1] - 26 %>" text-anchor="middle"><%= l.short %></text></a>
+            <% }) %>
+        </svg>
+        <figcaption id="mapSays" aria-live="off"><span class="map-idle">Every stop is a page. The larger circles are tables that several modules share.</span></figcaption>
+    </figure>
+
+    <section class="lines" aria-labelledby="linesTitle">
+        <h2 id="linesTitle">The lines</h2>
+        <ul class="tickets">
+            <% modules.forEach(m => { %>
+            <li><a class="ticket" href="<%= m.url %>" data-line="<%= m.id %>" data-tilt>
+                <span class="ticket-code"><%= m.code %></span>
+                <strong><%= m.name %></strong>
+                <span class="ticket-blurb"><%= m.blurb %></span>
+                <span class="ticket-foot"><span><%= m.pages.length %> pages</span><span><%= dict.forModule(m.id).length %> tables</span><span class="been" data-been="<%= m.id %>" data-total="<%= m.pages.length %>"></span></span>
+            </a></li>
+            <% }) %>
+        </ul>
+    </section>
+
+    <section class="shared" aria-labelledby="sharedTitle">
+        <div>
+            <h2 id="sharedTitle">Where the lines meet</h2>
+            <p>Learn these tables once and you will recognise them everywhere. The dots show which modules refer to each one.</p>
+            <p><a href="/tables">Browse all <%= dict.tables.length %> tables</a></p>
+        </div>
+        <ul>
+            <% shared.forEach(({ t, users }) => { %>
+            <li><a href="/tables/<%= t.name %>"><code><%= t.name %></code><span><%= t.what %></span></a>
+                <span class="dots" aria-label="Used by <%= users.map(u => u.short).join(', ') %>"><% modules.forEach(m => { %><i class="dot<%= users.includes(m) ? '' : ' off' %>" data-line="<%= m.id %>" title="<%= m.short %>"></i><% }) %></span></li>
+            <% }) %>
+        </ul>
+    </section>
+</main>
+<%- include('partials/bottom', { scripts: ['/scripts/home.js'] }) %>

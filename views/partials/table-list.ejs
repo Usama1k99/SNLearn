@@ -1,0 +1,27 @@
+<% const groups = dict.areas(list); %>
+<section class="content-section" id="all-tables">
+    <h2>Every table</h2>
+    <p><%= list.length %> tables, grouped by what they do. Open a row for its fields, or follow the name for everything that points at it, sample records, and the pages that use it.</p>
+    <div class="tfilter">
+        <label class="sr" for="tq">Filter tables</label>
+        <input id="tq" type="search" placeholder="Filter by table, label or field" autocomplete="off" spellcheck="false" data-filter="#tableGroups">
+        <span class="tcount" aria-live="polite"></span>
+    </div>
+    <div id="tableGroups">
+    <% groups.forEach(g => { %>
+        <section class="tgroup" id="<%= g.id %>">
+            <h3><%= g.name %></h3>
+            <% g.items.forEach(t => { %>
+            <details class="trow" id="t-<%= t.name %>" data-find="<%= (t.name + ' ' + t.label + ' ' + t.fields.map(f => f.column + ' ' + f.label).join(' ')).toLowerCase() %>">
+                <summary>
+                    <span class="tname"><code><%= t.name %></code><b><%= t.label %></b></span>
+                    <span class="twhat"><%= t.what %></span>
+                </summary>
+                <%- include('table-body', { t, brief: true }) %>
+            </details>
+            <% }) %>
+        </section>
+    <% }) %>
+        <p class="none" hidden>No table matches that. Try part of a name, such as <code>task</code>.</p>
+    </div>
+</section>

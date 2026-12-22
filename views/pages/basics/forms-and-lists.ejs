@@ -1,303 +1,108 @@
-<%- include('../../partials/head', { title: 'Forms, Lists & The Filter Engine — Basics | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'basics' }) %>
+<!-- Section 1: Dual UI Principle -->
+<section class="content-section" id="dual-ui">
+<h2>Two ways to look at a table</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>List</th><th>Form</th></tr></thead><tbody><tr><td>Shows</td><td>Many records, one line each</td><td>One record, everything</td></tr>
+<tr><td>Good for</td><td>Finding, sorting, comparing, changing several at once</td><td>Reading, writing, deciding</td></tr>
+<tr><td>Open it with</td><td><code>incident.list</code></td><td><code>incident.do</code>, or a click in a list</td></tr></tbody></table></div>
+<p>Every table has both, including ones you create a minute from now. Workspaces show the same data in a newer design. What you learn here works in both.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'basics', moduleLabel: 'Basics', activePage: typeof activePage !== 'undefined' ? activePage : 'forms-and-lists' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#dual-ui" class="toc-link">Lists vs. Forms</a>
-                    <a href="#list-anatomy" class="toc-link">List View Anatomy &amp; Controls</a>
-                    <a href="#filter-engine" class="toc-link">The Breadcrumb Filter Engine</a>
-                    <a href="#form-anatomy" class="toc-link">Form View Anatomy &amp; Formatters</a>
-                    <a href="#form-customization" class="toc-link">Form Layout vs. Form Design</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: List View Anatomy -->
+<section class="content-section" id="list-anatomy">
+<h2>What you can do in a list</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Do this</th><th>How</th></tr></thead><tbody><tr><td>Sort</td><td>Click a column heading</td></tr>
+<tr><td>Group</td><td>Right-click the heading and choose <strong>Group By</strong></td></tr>
+<tr><td>Choose columns</td><td>The gear, top left. It changes only your own view</td></tr>
+<tr><td>Edit without opening</td><td>Double-click a cell</td></tr>
+<tr><td>Change several</td><td>Tick them, right-click the heading, <strong>Update Selected</strong></td></tr>
+<tr><td>Preview</td><td>The small <strong>i</strong> beside a record</td></tr>
+<tr><td>Export</td><td>Right-click the heading, <strong>Export</strong>: Excel, CSV, PDF, XML</td></tr>
+<tr><td>Make a report</td><td>Right-click the heading, <strong>Bar Chart</strong> or <strong>Pie Chart</strong></td></tr></tbody></table></div>
+<h3>Searching in a column</h3>
+<p>Turn on the search row with the magnifying glass, and type into a column.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Type</th><th>Finds</th></tr></thead><tbody><tr><td><code>vpn</code></td><td>Starts with vpn</td></tr>
+<tr><td><code>*vpn</code></td><td>Contains vpn</td></tr>
+<tr><td><code>%vpn</code></td><td>Ends with vpn</td></tr>
+<tr><td><code>=vpn</code></td><td>Exactly vpn</td></tr>
+<tr><td><code>!=vpn</code></td><td>Anything except vpn</td></tr>
+<tr><td><code>!*vpn</code></td><td>Does not contain vpn</td></tr></tbody></table></div>
+<p>The first line explains most “the search does not work” questions. Without a star, it looks only at the beginning.</p>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/basics">Basics</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Forms, Lists &amp; Filters</span>
-                </div>
-                <h1 class="content-title">UI Anatomy: <span class="gradient-text">Forms, Lists &amp; The Filter Engine</span></h1>
-                <p class="content-subtitle">
-                    Master how humans interact with data in ServiceNow — list view controls, the breadcrumb query engine, 
-                    form section anatomy, related lists, and visual form design.
-                </p>
-            </div>
+<!-- Section 3: The Filter Engine -->
+<section class="content-section" id="filter-engine">
+<h2>Filters</h2>
+<p>The funnel opens the condition builder. A condition has three parts: a field, an operator and a value.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Operator</th><th>Works on</th><th>Meaning</th></tr></thead><tbody><tr><td>is, is not</td><td>Everything</td><td>Exactly this</td></tr>
+<tr><td>contains, starts with, ends with</td><td>Text</td><td>Part of it</td></tr>
+<tr><td>is one of</td><td>Choices and references</td><td>Any of these</td></tr>
+<tr><td>is empty, is not empty</td><td>Everything</td><td>There is, or is not, a value</td></tr>
+<tr><td>greater than, between</td><td>Numbers and dates</td><td></td></tr>
+<tr><td>on, before, after, relative</td><td>Dates</td><td>“Relative, on or after, 7 days ago” moves with the calendar</td></tr>
+<tr><td>is (dynamic)</td><td>References</td><td><strong>Me</strong>, or <strong>One of my groups</strong>. The same filter then works for everyone</td></tr>
+<tr><td>changes, changes from, changes to</td><td>Rules only</td><td>Not in lists</td></tr></tbody></table></div>
+<p><strong>AND</strong> adds a condition to the group. <strong>OR</strong> makes an alternative to the line it is on. <strong>New Criteria</strong> starts a second group, and a record matches if it fits either one.</p>
+<h3>Breadcrumbs</h3>
+<p>The filter is also shown as a line of text: <code>All &gt; Active = true &gt; Priority = 1</code>. Click a part to remove everything after it. Right-click a value in the list and choose <strong>Show Matching</strong> or <strong>Filter Out</strong> to add to it. That is usually faster than the builder.</p>
+<h3>Copy query</h3>
+<p>Right-click the last breadcrumb and choose <strong>Copy query</strong>. You get the filter as text, such as <code>active=true^priority=1</code>. It works in scripts, links, reports and API calls. You can practise with it in any <a href="/itsm/simulator">record simulator</a>.</p>
+</section>
 
-            <!-- Section 1: Dual UI Principle -->
-            <section class="content-section" id="dual-ui">
-                <h2>The Dual UI Principle: Lists vs. Forms</h2>
-                <p>
-                    Every table in ServiceNow is experienced through two complementary interface modes:
-                </p>
+<section class="content-section" id="encoded-queries">
+<h2>Reading and writing encoded queries</h2>
+<p>Every filter is a string. Right-click the breadcrumb and choose <strong>Copy query</strong> to get it, then use the same string in a URL, a script, a report or an API call.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Piece</th><th>Meaning</th><th>Example</th></tr></thead><tbody><tr><td><code>^</code></td><td>And</td><td><code>active=true^priority=1</code></td></tr>
+<tr><td><code>^OR</code></td><td>Or, applied to the condition before it</td><td><code>state=1^ORstate=2</code></td></tr>
+<tr><td><code>^NQ</code></td><td>New query: a full “or” between two groups</td><td><code>priority=1^NQvip=true</code></td></tr>
+<tr><td><code>=</code> and <code>!=</code></td><td>Is, is not</td><td><code>state!=7</code></td></tr>
+<tr><td><code>LIKE</code>, <code>NOT LIKE</code></td><td>Contains, does not contain</td><td><code>short_descriptionLIKEvpn</code></td></tr>
+<tr><td><code>STARTSWITH</code>, <code>ENDSWITH</code></td><td></td><td><code>numberSTARTSWITHINC</code></td></tr>
+<tr><td><code>IN</code>, <code>NOT IN</code></td><td>One of a list</td><td><code>priorityIN1,2</code></td></tr>
+<tr><td><code>ISEMPTY</code>, <code>ISNOTEMPTY</code></td><td></td><td><code>assigned_toISEMPTY</code></td></tr>
+<tr><td><code>ORDERBY</code>, <code>ORDERBYDESC</code></td><td>Sort</td><td><code>^ORDERBYDESCsys_created_on</code></td></tr>
+<tr><td><code>DYNAMIC</code></td><td>A value worked out at run time, such as “me”</td><td><code>assigned_toDYNAMIC90d1921e5f510100a9ad2572f2b477fe</code></td></tr>
+<tr><td>dots</td><td>Walk through a reference</td><td><code>caller_id.department.name=Finance</code></td></tr></tbody></table></div>
+<p>Practise in the <a href="/itsm/simulator">record simulator</a>. Its lists accept these strings.</p>
+<div class="info-card info-card--warning"><div class="info-card-title">A typo returns everything</div><p>If a query contains a field that does not exist, ServiceNow ignores that part, and an update or delete can then hit the whole table. Set the property <code>glide.invalid_query.returns_no_rows</code> to true, and always test a query as a list before using it in a script that changes data.</p></div>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>The List View (Macro Perspective)</h4>
-                        </div>
-                        <p>
-                            A high-density tabular view displaying multiple records at once. Designed for triage, searching, 
-                            sorting, filtering, and bulk-updating hundreds of work items simultaneously.
-                        </p>
-                    </div>
+<!-- Section 4: Form Anatomy -->
+<section class="content-section" id="form-anatomy">
+<h2>Parts of a form</h2>
+<div class="diagram-block"><div class="diagram-title">From top to bottom</div><div class="mermaid">
+graph TD
+  A["Header: number, attachments, buttons"] --&gt; B["Main fields, in two columns"]
+  B --&gt; C["Sections, shown as tabs"]
+  C --&gt; D["Activity: comments and work notes"]
+  D --&gt; E["Related lists: records that point here"]
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Part</th><th>Worth knowing</th></tr></thead><tbody><tr><td>Header</td><td>Buttons are UI actions. <strong>Update</strong> saves and goes back, <strong>Save</strong> in the menu saves and stays</td></tr>
+<tr><td>Field label</td><td>Click it for the name of the field and its settings, if you are an administrator</td></tr>
+<tr><td>Red star</td><td>Mandatory</td></tr>
+<tr><td>The <strong>i</strong> beside a reference</td><td>A preview of the record it points to</td></tr>
+<tr><td>Additional comments</td><td><strong>The customer sees them.</strong> They are sent by email too</td></tr>
+<tr><td>Work notes</td><td>Only for the team. Yellow, so that you notice</td></tr>
+<tr><td>Related lists</td><td>Everything that points to this record: child incidents, tasks, SLAs</td></tr></tbody></table></div>
+<p>Writing something private into comments happens to everybody once. Look at the colour before you press Post.</p>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>The Form View (Micro Perspective)</h4>
-                        </div>
-                        <p>
-                            A detailed single-record document view. Designed for data entry, step-by-step diagnostic workflows, 
-                            journal work note updates, and executing action buttons (*Resolve, Approve, Rollback*).
-                        </p>
-                    </div>
-                </div>
-            </section>
+<!-- Section 5: Form Layout vs Form Design -->
+<section class="content-section" id="form-customization">
+<h2>Changing a form</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Form Layout</th><th>Form Builder</th></tr></thead><tbody><tr><td>Looks like</td><td>Two lists: available and selected</td><td>The form, with fields you drag</td></tr>
+<tr><td>Open it</td><td>Right-click the header, <strong>Configure &gt; Form Layout</strong></td><td><strong>Configure &gt; Form Builder</strong>, or from Studio</td></tr>
+<tr><td>Best for</td><td>Adding one field quickly</td><td>Arranging sections, adding new fields</td></tr>
+<tr><td>Adding a field from a referenced record</td><td>Yes: choose it, and press the green expand icon</td><td>Yes, through dot-walking</td></tr></tbody></table></div>
+<p>Before you add a field, ask who fills it in and who reads it. If the second answer is “maybe a report, one day”, leave it out. Every field on a form is read by every agent on every ticket.</p>
+</section>
 
-            <!-- Section 2: List View Anatomy -->
-            <section class="content-section" id="list-anatomy">
-                <h2>List View Anatomy &amp; Power Controls</h2>
-                <p>
-                    The List view is packed with built-in productivity tools:
-                </p>
+<section class="content-section" id="views">
+<h2>Views, and who sees which</h2>
+<p>A view is a named layout for a table: which fields, in which sections, with which related lists. The platform picks one in this order: a view named in the URL or the menu entry, then a view rule that matches, then the last view the person used, then the default.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Piece</th><th>Table</th></tr></thead><tbody><tr><td>The view itself</td><td><code>sys_ui_view</code></td></tr>
+<tr><td>Form sections and their fields</td><td><code>sys_ui_section</code></td></tr>
+<tr><td>List columns</td><td><code>sys_ui_list</code></td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Keep the default view small</div><p>Workspaces, mobile and the portal build on views too. A default view with 80 fields is slow everywhere.</p></div>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>1. Column Header Sorting &amp; Grouping</h4>
-                        </div>
-                        <p>
-                            Click any column header to sort ascending/descending. Right-click any column header and select 
-                            <strong>Group By [Field]</strong> to instantly collapse records into visual accordion buckets 
-                            (e.g., group 500 incidents by *Assignment Group*).
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>2. Personalize List Columns (Gear Icon)</h4>
-                        </div>
-                        <p>
-                            Clicking the gear icon in the top-left of a list lets individual users add, remove, or reorder columns 
-                            on their screen without changing the view for other team members.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>3. List Cell Inline Editing</h4>
-                        </div>
-                        <p>
-                            Double-click any editable cell (like <em>State</em> or <em>Assigned To</em>) to update the record directly 
-                            from the grid without loading the full form page.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>4. Natural Language Column Search</h4>
-                        </div>
-                        <p>
-                            Type in the column search bar using wildcard syntax:
-                            <br>• <code>*vpn</code> $\rightarrow$ searches text containing "vpn" anywhere in the field.
-                            <br>• <code>!vpn</code> $\rightarrow$ excludes records containing "vpn".
-                            <br>• <code>=prdsrv</code> $\rightarrow$ exact match.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 3: The Filter Engine -->
-            <section class="content-section" id="filter-engine">
-                <h2>The Breadcrumb Filter Engine (Querying like a Pro)</h2>
-                <p>
-                    Clicking the funnel icon at the top of any list opens the <strong>Condition Builder</strong>. 
-                    Queries are assembled using a simple 3-part syntax:
-                </p>
-
-                <div class="code-block">
-                    <div class="code-header">
-                        <span class="code-lang">Filter Condition Structure</span>
-                    </div>
-                    <div class="code-body">
-<pre><code>[ Field ]  --  [ Operator ]  --  [ Value ]
-Example: [ Active ] [ is ] [ true ]  AND  [ Priority ] [ is ] [ 1 - Critical ]</code></pre>
-                    </div>
-                </div>
-
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-operators">Common Operators</button>
-                        <button class="tab-btn" data-tab="tab-breadcrumbs">Breadcrumb Navigation</button>
-                        <button class="tab-btn" data-tab="tab-copy-query">Copy Encoded Query</button>
-                    </div>
-
-                    <div class="tab-panel active" id="tab-operators">
-                        <h3>Core Filter Operators</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Operator</th>
-                                    <th>Data Type Supported</th>
-                                    <th>Operational Meaning</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>is / is not</code></td>
-                                    <td>String, Choice, Reference</td>
-                                    <td>Exact value equality check.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>contains / does not contain</code></td>
-                                    <td>String, HTML</td>
-                                    <td>Wildcard substring search anywhere inside the text.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>is one of</code></td>
-                                    <td>Choice, Reference</td>
-                                    <td>Matches any selected values from a multi-select list (SQL <code>IN (...)</code>).</td>
-                                </tr>
-                                <tr>
-                                    <td><code>is empty / is not empty</code></td>
-                                    <td>All Data Types</td>
-                                    <td>Checks for <code>NULL</code> or unpopulated fields.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>on / between / dynamic</code></td>
-                                    <td>Date / DateTime</td>
-                                    <td>Evaluates time windows (e.g. *Created on "Today"*, *Opened "This Quarter"*).</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="tab-panel" id="tab-breadcrumbs">
-                        <h3>Breadcrumb Trail Navigation</h3>
-                        <p>
-                            As you apply filters, ServiceNow generates an interactive breadcrumb trail at the top of the screen:
-                            <br><code>All &gt; Active = true &gt; Priority = 1 - Critical &gt; State != Resolved</code>
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li>Clicking any segment in the breadcrumb immediately filters the list up to that exact step.</li>
-                            <li>Right-clicking a value in a list cell and selecting <strong>Show Matching</strong> or <strong>Filter Out</strong> adds to the breadcrumb instantly.</li>
-                        </ul>
-                    </div>
-
-                    <div class="tab-panel" id="tab-copy-query">
-                        <h3>Developer Superpower: Copy Encoded Query</h3>
-                        <p>
-                            Right-clicking the last item in the breadcrumb trail and selecting <strong>Copy Query</strong> 
-                            copies the platform's raw encoded query string (e.g. <code>active=true^priority=1^state!=6</code>).
-                        </p>
-                        <p>
-                            Developers paste this string directly into JavaScript server scripts via <code>gr.addEncodedQuery(...)</code>, 
-                            eliminating the need to hand-code complex SQL queries!
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 4: Form Anatomy -->
-            <section class="content-section" id="form-anatomy">
-                <h2>Form View Anatomy &amp; Related Lists</h2>
-                <p>
-                    When you click into a record, the Form View organizes fields into logical operational zones:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Visual Architecture of a ServiceNow Form</div>
-                    <div class="mermaid">
-                    graph TD
-                        HDR["1. Form Header: Back Button, Number, Attachment Clip, UI Actions (Save/Submit)"]
-                        
-                        HDR --> SEC1["2. Primary Section (2-Column Split): Caller, Category, CI, Priority, State"]
-                        SEC1 --> SEC2["3. Tabbed Sections: Resolution Details, Notes (Work Notes / Comments), SLAs"]
-                        SEC2 --> REL["4. Related Lists (Sub-Tables at Bottom): Child Incidents, Incident Tasks, Approvers"]
-                    </div>
-                </div>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Activity Stream (Journal Log)</h4>
-                        </div>
-                        <p>
-                            Combines **Customer Visible Comments** (yellow border, seen by the end user on the portal) 
-                            and **Internal Work Notes** (yellow background, visible only to ITIL agents) into a single timestamped audit timeline.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Related Lists (Bottom Grids)</h4>
-                        </div>
-                        <p>
-                            Displays child tables linked to this record via foreign keys (e.g. all 3 <code>task_sla</code> timers 
-                            counting down on this incident, or all <code>change_task</code> records assigned for a server upgrade).
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 5: Form Layout vs Form Design -->
-            <section class="content-section" id="form-customization">
-                <h2>Form Layout vs. Form Design (How Admins Customize Forms)</h2>
-                <p>
-                    ServiceNow provides two built-in configuration tools to modify form layouts:
-                </p>
-
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Feature Dimension</th>
-                            <th>Form Layout (Classic Slushbucket)</th>
-                            <th>Form Design (Modern Drag-and-Drop)</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Interface</strong></td>
-                            <td>Dual-list box (Slushbucket: Available Columns $\rightarrow$ Selected Columns).</td>
-                            <td>Visual canvas with drag-and-drop field palette.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Best Used For</strong></td>
-                            <td>Quickly adding existing fields to a section or configuring Related Lists.</td>
-                            <td>Arranging 2-column grids, creating new fields on the fly, and organizing multi-tab sections.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>How to Access</strong></td>
-                            <td>Form Header Menu $\rightarrow$ <em>Configure</em> $\rightarrow$ <em>Form Layout</em>.</td>
-                            <td>Form Header Menu $\rightarrow$ <em>Configure</em> $\rightarrow$ <em>Form Design</em>.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/basics/data-architecture" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Tables, Records &amp; Sys IDs</span>
-                </a>
-                <a href="/basics/client-scripting" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">UI Policies &amp; Client Scripts</span>
-                </a>
-            </nav>
-
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<!-- Page Navigation Footer -->

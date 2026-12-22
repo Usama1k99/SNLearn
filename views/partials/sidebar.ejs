@@ -1,0 +1,22 @@
+<%# The line as a vertical strip: every page is a station, and the current one opens out. %>
+<aside class="side" id="side">
+    <button class="side-toggle" type="button" aria-expanded="false" aria-controls="sideBody">
+        <span class="badge-no"><%= module.code %> <%= page.no %></span><span>Pages in <%= module.short %></span>
+        <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 8l5 5 5-5"/></svg>
+    </button>
+    <div class="side-body" id="sideBody">
+        <a class="side-title" href="<%= module.url %>"><%= module.name %></a>
+        <ol class="stops">
+            <% module.pages.forEach(p => { const on = p.slug === page.slug; %>
+            <li class="<%= on ? 'on' : '' %>" data-stop="<%= p.url %>">
+                <a href="<%= p.url %>"<% if (on) { %> aria-current="page"<% } %>><%= p.title %></a>
+                <% if (on && toc.length) { %>
+                <ol class="toc" id="toc">
+                    <% toc.forEach(x => { %><li><a href="#<%= x.id %>"><%- x.label.replace(/&/g, '&amp;').replace(/</g, '&lt;') %></a></li><% }) %>
+                </ol>
+                <% } %>
+            </li>
+            <% }) %>
+        </ol>
+    </div>
+</aside>

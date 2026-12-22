@@ -1,419 +1,124 @@
-<%- include('../../partials/head', { title: 'Reconciliation & Publisher Packs — SAM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'sam' }) %>
+<!-- 1. ELP -->
+<section class="content-section" id="elp">
+<h2>The effective licence position</h2>
+<div class="formula-block"><div class="formula-content">Position = rights you own − rights you need</div><div class="formula-caption">Below zero is a shortfall. Above zero is money standing still</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Position</th><th>Shown as</th><th>What it costs</th></tr></thead><tbody><tr><td>Short</td><td>Not Compliant, with a <strong>true-up cost</strong></td><td>Missing rights × unit cost</td></tr>
+<tr><td>Even</td><td>Compliant</td><td>Nothing</td></tr>
+<tr><td>Over</td><td>Compliant, with an <strong>over-licensed amount</strong></td><td>Spare rights × unit cost. Useful before a renewal</td></tr></tbody></table></div>
+<p>“Rights you need” is not the number of installs. It depends on the metric. One install on a 32-core server can need 32 rights. Forty installs that belong to twenty people can need 20.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'sam', moduleLabel: 'SAM', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-            
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#elp" class="toc-link">Effective License Position</a>
-                    <a href="#7-step-algorithm" class="toc-link">7-Step Reconciliation Flow</a>
-                    <a href="#microsoft-pack" class="toc-link">Microsoft Publisher Pack</a>
-                    <a href="#oracle-pack" class="toc-link">Oracle Core Factor & VMware</a>
-                    <a href="#ibm-pack" class="toc-link">IBM PVU & Sub-Capacity</a>
-                    <a href="#other-packs" class="toc-link">Engineering & Floating Packs</a>
-                    <a href="#results-hierarchy" class="toc-link">Results Schema & Debugging</a>
-                </nav>
-            </div>
-        </aside>
+<!-- 2. 7-Step Algorithm -->
+<section class="content-section" id="7-step-algorithm">
+<h2>What reconciliation does</h2>
+<p>ServiceNow does not publish the engine’s internals, but the documented behaviour can be followed in this order.</p>
+<div class="diagram-block"><div class="diagram-title">Working out a position</div><div class="mermaid">
+graph TD
+    A["Pick publishers and grouping"] --&gt; B["Collect installs and subscriptions for licensable products"]
+    B --&gt; C["Fold suite components into their suite"]
+    C --&gt; D["Work out rights needed under each metric&lt;br/&gt;(users, devices, cores, CALs)"]
+    D --&gt; E["Add up active rights from entitlements"]
+    E --&gt; F["Use allocated rights first"]
+    F --&gt; G["Cover what is left from unallocated rights, then downgrade and upgrade rights"]
+    G --&gt; H["Write product, model and metric results"]
+    H --&gt; I["Create remediation options and removal candidates"]
+    class D,G key
+</div></div>
+<p>It runs weekly by default, or on demand for one publisher. Grouping by country, company, department, region or cost centre produces a separate position for each group.</p>
+<div class="feature-grid">
+<div class="feature-card"><h4>Suites</h4>
+<p>Word, Excel, PowerPoint and Outlook on one device are counted as one suite if the suite’s inference rule is met. A component you want left out can be marked <strong>Omit from suites</strong>.</p>
+</div>
+<div class="feature-card"><h4>Downgrade rights</h4>
+<p>If your agreement allows it, rights for a newer version can cover older installs. The rights come from <code>cmdb_m2m_downgrade_model</code> and the agreement type.</p>
+</div>
+<div class="feature-card"><h4>Two results for one metric</h4>
+<p>If a model has one entitlement with active maintenance and one without, you get two metric results, because their rights differ.</p>
+</div>
+</div>
+</section>
 
-        <div class="irm-content">
-            
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a><span class="breadcrumb-sep">›</span><a href="/sam">SAM</a><span class="breadcrumb-sep">›</span><span>Reconciliation</span>
-                </div>
-                <h1 class="content-title">Reconciliation & <span class="gradient-text">Publisher Packs</span></h1>
-                <p class="content-subtitle">
-                    The mathematical computation core of SAM Pro. Translates server hardware topology, virtualization clusters, downgrade rights trees, and complex vendor licensing rules into the definitive Effective License Position (ELP).
-                </p>
-            </div>
+<!-- 3. Microsoft Pack -->
+<section class="content-section" id="microsoft-pack">
+<h2>Microsoft</h2>
+<p>Most of Microsoft’s server products are licensed by core, and sold in packs of two.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Product</th><th>Physical server</th><th>Virtual machine</th></tr></thead><tbody><tr><td>SQL Server, per core</td><td>All cores, at least <strong>4 for each processor</strong></td><td>All virtual cores, at least <strong>4 for each machine</strong></td></tr>
+<tr><td>Windows Server</td><td>All cores, at least <strong>8 for each processor</strong> and <strong>16 for each server</strong></td><td>Covered by the host: Standard allows 2 machines, Datacenter any number</td></tr></tbody></table></div>
+<h3>Worked example</h3>
+<p>A SQL Server virtual machine has 2 virtual cores. You need 4, because of the minimum. Two such machines need 8. One machine with 4 virtual cores would have needed 4.</p>
+<h3>Passive copies</h3>
+<p>With active Software Assurance or a subscription, each licensed SQL Server may have one passive copy for high availability and one for disaster recovery, free of charge. SAM shows these as <strong>ignored installations</strong>. A copy that somebody uses for reports is not passive and has to be licensed.</p>
+<h3>In the cloud</h3>
+<p>Azure Hybrid Benefit lets you use existing licences with Software Assurance on Azure machines. Other public clouds have stricter rules, which differ by product and purchase date. The Windows and SQL Server infrastructure report shows how many cores you could bring.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">Microsoft 365 is different</div><p>It is counted by user, and most of the work is in <a href="/sam/saas-and-cloud">SaaS</a>.</p></div>
+</section>
 
-            <!-- 1. ELP -->
-            <section class="content-section" id="elp">
-                <h2>The Effective License Position (ELP)</h2>
-                <p>
-                    The ultimate goal of Software Asset Management is calculating the <strong>Effective License Position (ELP)</strong>. The ELP answers the critical business question: <em>"Across our entire enterprise, what is our legal standing for every software product we consume?"</em>
-                </p>
+<!-- 4. Oracle Pack -->
+<section class="content-section" id="oracle-pack">
+<h2>Oracle</h2>
+<p>Oracle databases are where the largest surprises are. Three things cause them.</p>
+<h3>1. Processors are not processors</h3>
+<div class="formula-block"><div class="formula-content">Licences needed = physical cores × core factor</div><div class="formula-caption">Rounded up. The factor comes from Oracle’s Processor Core Factor Table</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Processor family</th><th>Factor</th><th>32 cores need</th></tr></thead><tbody><tr><td>Intel Xeon, AMD EPYC</td><td>0.5</td><td>16</td></tr>
+<tr><td>IBM POWER</td><td>1.0</td><td>32</td></tr></tbody></table></div>
+<p>Check the current table on Oracle’s site before you rely on a factor. Standard Edition is counted by socket, with a limit on how large the server may be.</p>
+<h3>2. Virtual machines do not limit anything</h3>
+<p>Oracle calls VMware and Nutanix <strong>soft partitioning</strong>, and does not accept it as a limit. You license every physical processor the machine could run on. How far that reaches depends on the version:</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>vSphere</th><th>License all processors on</th></tr></thead><tbody><tr><td>ESXi 5.0 and earlier</td><td>Every host with the same shared storage</td></tr>
+<tr><td>ESXi 5.1 to 5.5</td><td>Every host in the same vCenter</td></tr>
+<tr><td>vCenter 6.0 and later</td><td>Every host in every vCenter that supports vMotion between them</td></tr></tbody></table></div>
+<p>One small database on a large VMware estate can need hundreds of licences. The usual answer is a separate cluster for Oracle that shares nothing. IBM LPARs and Solaris zones, set up in the approved way, are <strong>hard partitioning</strong> and do count as a limit. This is Oracle’s published position. Your contract may say something else, so read it.</p>
+<h3>3. Options are licensed separately</h3>
+<p>Partitioning, Advanced Security, Diagnostics Pack and Tuning Pack each need their own licence. They can be switched on by a single command, and Oracle records that they were used. In SAM each option has its own software model and entitlement (<code>samp_oracle_option_set</code> lists them). A separate store application collects the usage data that Oracle’s auditors use.</p>
+</section>
 
-                <div class="formula-block">
-                    <div class="formula-content">
-                        <em>Rights Owned</em> (Active Entitlements) <span class="formula-operator">−</span> <em>Rights Consumed</em> (Normalized Installs) <span class="formula-operator">=</span> <em>Over/Under Position (ELP)</em>
-                    </div>
-                    <div class="formula-caption">Effective License Position Equation</div>
-                </div>
+<!-- 5. IBM Pack -->
+<section class="content-section" id="ibm-pack">
+<h2>IBM</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Metric</th><th>Counts</th></tr></thead><tbody><tr><td>PVU, processor value unit</td><td>Cores × a value for the processor type</td></tr>
+<tr><td>VPC, virtual processor core</td><td>Virtual cores</td></tr>
+<tr><td>RVU, resource value unit</td><td>Something the product manages</td></tr>
+<tr><td>Authorized user, UVU</td><td>People</td></tr></tbody></table></div>
+<h3>Full capacity or sub-capacity</h3>
+<p><strong>Full capacity</strong> means every core in the physical server. <strong>Sub-capacity</strong> means only the cores your virtual machine can use, which is usually far fewer. IBM grants sub-capacity only if you measure it continuously with an approved tool and keep the reports. The usual one is the IBM License Metric Tool (ILMT), which is free.</p>
+<p>SAM’s IBM pack takes its PVU and VPC figures from ILMT or BigFix Inventory, or works with a provider authorised in IBM’s own programme. SAM on its own does not replace that measurement. If the tool stops for a few weeks, IBM may charge full capacity for the whole period, so monitor it like any other production service.</p>
+</section>
 
-                <div class="grid-2" style="margin-top: 24px;">
-                    <div class="card-basic">
-                        <h4 style="color: #ef4444;">Non-Compliant (Shortfall / Deficit)</h4>
-                        <p>
-                            When <code>Rights Owned < Rights Consumed</code>, the delta is negative. The organization is legally non-compliant and exposed to catastrophic audit true-up fines. SAM Pro calculates the <strong>True-Up Liability</strong> using the unit cost specified on the Entitlement record.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4 style="color: #10b981;">Over-Licensed (Surplus / Shelfware)</h4>
-                        <p>
-                            When <code>Rights Owned > Rights Consumed</code>, the delta is positive. The organization holds unallocated shelfware licenses. SAM Pro calculates the <strong>Shelfware Waste</strong> to inform procurement contract negotiations during renewal periods.
-                        </p>
-                    </div>
-                </div>
-            </section>
+<!-- 6. Other Packs -->
+<section class="content-section" id="other-packs">
+<h2>VMware, SAP, Adobe and others</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Publisher</th><th>How it is counted</th><th>Watch for</th></tr></thead><tbody><tr><td>VMware by Broadcom</td><td>Subscriptions per core, at least <strong>16 cores for each processor</strong></td><td>New perpetual licences ended in December 2023. Older ones remain valid without support</td></tr>
+<tr><td>SAP</td><td>Named users by type, and engines by their own measures</td><td>Indirect use: other systems reading or writing SAP data</td></tr>
+<tr><td>Adobe</td><td>Named user subscriptions</td><td>People who have both an all-apps plan and a single app</td></tr>
+<tr><td>Citrix</td><td>Users, devices or concurrent sessions</td><td></td></tr>
+<tr><td>Red Hat</td><td>Subscriptions per socket pair or virtual machine</td><td>Developer subscriptions used in production</td></tr>
+<tr><td>Autodesk, MathWorks, Ansys and similar</td><td>Concurrent licences from a licence server</td><td>Peak use, not number of installs</td></tr></tbody></table></div>
+<p>For concurrent licences, SAM reads the licence server and shows how many were used at the busiest moment, and how often somebody was refused. Buy for a normal busy day and not for the worst hour of the year.</p>
+</section>
 
-            <!-- 2. 7-Step Algorithm -->
-            <section class="content-section" id="7-step-algorithm">
-                <h2>The 7-Step Reconciliation Algorithm</h2>
-                <p>
-                    Reconciliation is far more than counting rows in a database table. It is a multi-pass algorithmic evaluation that traverses hardware clustering, checks contract dates, and resolves multi-tier software hierarchies:
-                </p>
+<!-- 7. Results Hierarchy -->
+<section class="content-section" id="results-hierarchy">
+<h2>How results are stored</h2>
+<div class="diagram-block"><div class="diagram-title">From a run down to a fix</div><div class="mermaid">
+graph TD
+  R["Reconciliation result&lt;br/&gt;samp_reconciliation_result&lt;br/&gt;one for each run"] --&gt; P["Product result&lt;br/&gt;samp_product_result&lt;br/&gt;one for each product and group"]
+  P --&gt; S["Software model result&lt;br/&gt;samp_software_model_result&lt;br/&gt;one for each version and edition"]
+  S --&gt; L["Licence metric result&lt;br/&gt;samp_license_metric_result&lt;br/&gt;one for each metric"]
+  S --&gt; O["Remediation option&lt;br/&gt;samp_remediation_option"]
+  class P key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Level</th><th>Ask it</th></tr></thead><tbody><tr><td>Reconciliation result</td><td>Did the run finish? For which publishers, and grouped how?</td></tr>
+<tr><td>Product result</td><td>Are we compliant, and what would it cost to fix?</td></tr>
+<tr><td>Software model result</td><td>Which edition is the problem?</td></tr>
+<tr><td>Licence metric result</td><td>How many rights are owned, used and still needed?</td></tr>
+<tr><td>Remediation option</td><td>What can we do about it?</td></tr></tbody></table></div>
+<p>Results are kept. Each product result has a <strong>Latest</strong> flag, so filter on it or you will add last month to this month. Older results are your history. They show an auditor that a gap was found and closed.</p>
+</section>
 
-                <div class="diagram-block">
-                    <div class="diagram-title">The 7-Step Reconciliation Processing Sequence</div>
-                    <div class="mermaid">
-                    graph TD
-                        S1["Step 1: Scope Definition<br/>Global / Single Publisher / Specific Group"] --> S2["Step 2: Topology Traversal<br/>Resolve ESXi Hosts, Clusters & Sockets"]
-                        S2 --> S3["Step 3: Metric Calculation<br/>Apply Vendor Algorithmic Multipliers"]
-                        S3 --> S4["Step 4: Entitlement Pooling<br/>Verify Active Dates & Maintenance"]
-                        S4 --> S5["Step 5: Downgrade / Upgrade Rights<br/>Cascade Newer Entitlements to Older Installs"]
-                        S5 --> S6["Step 6: Suite Recognition<br/>Collapse Component Installs into Suite Parents"]
-                        S6 --> S7["Step 7: Allocation Prioritization<br/>Assigned Users Consume First; Remainder to Pool"]
+<!-- Page Navigation Footer -->
 
-                        S7 --> OUT["Final Output: Effective License Position<br/>samp_reconciliation_result & Metric Records"]
-
-                        classDef step fill:#1e1e2f,stroke:#3b82f6,stroke-width:2px,color:#fff
-                        classDef finish fill:#1e1e2f,stroke:#10b981,stroke-width:2px,color:#fff
-
-                        class S1,S2,S3,S4,S5,S6,S7 step
-                        class OUT finish
-                    </div>
-                </div>
-
-                <div class="accordion" style="margin-top: 20px;">
-                    <div class="accordion-item open">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Step 5: Downgrade Rights Hierarchy Traversal</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    Enterprise contracts often grant "Downgrade Rights". If your company purchased 100 licenses of <strong>Windows Server 2022</strong>, but discovery locates 40 servers still running <strong>Windows Server 2019</strong> and 20 servers running <strong>Windows Server 2016</strong>, SAM Pro automatically applies the 2022 license pool to satisfy the older versions, avoiding false non-compliance alerts.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Step 6: Suite Component Recognition</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    If discovery detects Microsoft Word, Microsoft Excel, Microsoft PowerPoint, and Microsoft Outlook all installed on a single computer, a naive tool would count 4 separate license requirements. SAM Pro evaluates the <code>cmdb_m2m_suite_model</code> definition and collapses all four components into a single <strong>Microsoft Office 365 ProPlus</strong> suite requirement.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 3. Microsoft Pack -->
-            <section class="content-section" id="microsoft-pack">
-                <h2>Microsoft Publisher Pack: Core Minimums & Hybrid Benefit</h2>
-                <p>
-                    Microsoft licensing is notorious for complex physical host constraints and virtualization minimums. The ServiceNow Microsoft Publisher Pack hardcodes these rules natively:
-                </p>
-
-                <div class="grid-2">
-                    <div class="info-card">
-                        <div class="info-card-title">Microsoft SQL Server (Per Core)</div>
-                        <ul>
-                            <li><strong>Physical Server Licensing:</strong> Must license all physical cores on the server, with a strict minimum of <strong>4 cores per physical processor</strong>.</li>
-                            <li><strong>Virtual Machine Licensing:</strong> Must license all virtual CPUs (vCPUs) allocated to the VM, with a minimum of <strong>4 core licenses per VM</strong>.</li>
-                            <li><strong>Active/Passive Clustering:</strong> Passive failover nodes require zero additional licenses <em>only if</em> active Software Assurance (SA) is maintained on the primary node.</li>
-                        </ul>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">Microsoft Windows Server (Per Core)</div>
-                        <ul>
-                            <li><strong>8-Core Processor Minimum:</strong> Every physical processor must be licensed with at least 8 core rights.</li>
-                            <li><strong>16-Core Server Minimum:</strong> Every physical server must be licensed with at least 16 core rights, even if the physical machine only possesses 8 cores.</li>
-                            <li><strong>Standard vs Datacenter:</strong> Windows Server Standard entitles you to run 2 virtual instances per fully licensed server; Datacenter grants unlimited virtual instances.</li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="info-card info-card--tip" style="margin-top: 16px;">
-                    <div class="info-card-title">Azure Hybrid Benefit (AHUB) Optimization</div>
-                    <p>
-                        SAM Pro tracks on-premises Windows Server and SQL Server core licenses with active Software Assurance that are eligible for <strong>Azure Hybrid Benefit (AHUB)</strong>. By applying existing on-premises licenses to Microsoft Azure virtual machines, organizations reduce cloud compute costs by up to 85% compared to standard pay-as-you-go rates.
-                    </p>
-                </div>
-            </section>
-
-            <!-- 4. Oracle Pack -->
-            <section class="content-section" id="oracle-pack">
-                <h2>Oracle Publisher Pack: Core Factor Table & Soft Partitioning Risk</h2>
-                <p>
-                    Oracle Corporation executes the most financially punitive software audits in the enterprise software industry. SAM Pro is designed specifically to withstand an Oracle License Management Services (LMS) audit.
-                </p>
-
-                <div class="accordion">
-                    <div class="accordion-item open">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">The Oracle Processor Core Factor Multiplier</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    Oracle Database Enterprise Edition is licensed under the <strong>Processor</strong> metric. However, an Oracle Processor is not a physical chip; it is computed by multiplying physical CPU cores by the vendor's Multi-Core Factor:
-                                </p>
-                                <div class="formula-block">
-                                    <div class="formula-content">
-                                        <em>Oracle Processors Required</em> <span class="formula-operator">=</span> <em>Total Physical Cores</em> <span class="formula-operator">×</span> <em>Core Factor Multiplier</em>
-                                    </div>
-                                    <div class="formula-caption">Oracle Multi-Core Processor Calculation Equation</div>
-                                </div>
-                                <div class="data-table-wrapper">
-                                    <table class="data-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Hardware Processor Architecture</th>
-                                                <th>Core Factor Multiplier</th>
-                                                <th>Calculation Example (32 Physical Cores)</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            <tr>
-                                                <td>Intel Xeon / AMD EPYC (Multicore)</td>
-                                                <td><strong>0.50</strong></td>
-                                                <td>32 Cores × 0.5 = <strong>16 Oracle Processor Licenses</strong></td>
-                                            </tr>
-                                            <tr>
-                                                <td>IBM POWER8 / POWER9</td>
-                                                <td><strong>1.00</strong></td>
-                                                <td>32 Cores × 1.0 = <strong>32 Oracle Processor Licenses</strong></td>
-                                            </tr>
-                                            <tr>
-                                                <td>Sun / Oracle SPARC T-Series</td>
-                                                <td><strong>0.75</strong></td>
-                                                <td>32 Cores × 0.75 = <strong>24 Oracle Processor Licenses</strong></td>
-                                            </tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">The VMware Soft Partitioning Audit Trap</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <div class="info-card info-card--danger">
-                                    <div class="info-card-title">Critical Compliance Risk</div>
-                                    <p>
-                                        Oracle contractual policy explicitly refuses to recognize VMware vSphere ESXi as a "Hard Partition". In an audit, if a single Oracle Database VM runs inside a VMware cluster, Oracle claims licensing liability for <strong>every single physical ESXi host in that cluster</strong> (and in vSphere 6.0+, across every host reachable via vMotion in the entire vCenter datacenter).
-                                    </p>
-                                </div>
-                                <p>
-                                    SAM Pro models this exact topology constraint. It evaluates cluster isolation and provides immediate warnings if Oracle workloads are discovered on unsegmented hypervisor clusters.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Database Options Tracking (v$option)</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    Oracle DB includes high-cost optional feature packs (Partitioning, Advanced Security, Diagnostics Pack, Tuning Pack) that are installed by default. If a developer accidentally executes a command touching one of these features, Oracle considers the entire server liable for the option license. SAM Pro queries database telemetry to verify whether options are actively used or merely installed.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 5. IBM Pack -->
-            <section class="content-section" id="ibm-pack">
-                <h2>IBM Publisher Pack: PVU & Sub-Capacity Licensing</h2>
-                <p>
-                    IBM software (WebSphere, DB2, MQ) is governed primarily by <strong>Processor Value Unit (PVU)</strong> metrics:
-                </p>
-
-                <div class="grid-2">
-                    <div class="card-basic">
-                        <h4>Full Capacity vs Sub-Capacity</h4>
-                        <p>
-                            Under <strong>Full Capacity</strong>, you must license all physical cores on the server machine. Under <strong>Sub-Capacity</strong>, you only license the virtual processor cores (vCPUs) allocated to the VM partition running the IBM software, reducing licensing costs by up to 90%.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>IBM Certified ILMT Alternative</h4>
-                        <p>
-                            Historically, IBM contractually required customers to deploy IBM License Metric Tool (ILMT) every 90 days to qualify for sub-capacity pricing. <strong>ServiceNow SAM Pro is officially certified by IBM</strong> as an authorized alternative to ILMT, allowing enterprises to decommission dedicated ILMT servers and manage IBM compliance natively inside ServiceNow.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 6. Other Packs -->
-            <section class="content-section" id="other-packs">
-                <h2>VMware, SAP & Engineering Applications</h2>
-                <p>
-                    SAM Pro provides purpose-built models for other complex enterprise publishers:
-                </p>
-
-                <div class="accordion">
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">VMware by Broadcom Core Metric Evolution</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    Following Broadcom's acquisition of VMware, licensing transitioned from perpetual Per-CPU to subscription <strong>Per-Core</strong> bundles (VMware Cloud Foundation - VCF, VMware vSphere Foundation - VVF) with a mandatory minimum of 16 cores per CPU socket. SAM Pro models both legacy perpetual socket entitlements and modern subscription core licensing.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Engineering Applications & Concurrent Floating Licenses</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    CAD, simulation, and EDA software (Autodesk AutoCAD, Dassault CATIA, ANSYS, MATLAB) is sold as <strong>Concurrent / Floating licenses</strong> managed by license servers like FlexNet (FlexLM), DSLS, and Reprise RLM.
-                                </p>
-                                <p>
-                                    SAM Pro connects directly to license server logs to track <strong>Peak Concurrent Usage</strong> versus purchased pool capacity. This allows enterprises to right-size expensive engineering licenses and eliminate denial-of-license bottlenecks for engineering teams.
-                                </p>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 7. Results Hierarchy -->
-            <section class="content-section" id="results-hierarchy">
-                <h2>Reconciliation Results Hierarchy &amp; Drilldown Architecture</h2>
-                <p>
-                    When reconciliation completes, ServiceNow does not simply output a flat number. Results are written into a rigorous 4-tier relational drilldown hierarchy that allows SAM managers to start at high-level product health and drill directly into individual software editions, licensing metrics, and actionable remediation workflows:
-                </p>
-
-                <div class="diagram-block" style="margin: 24px 0;">
-                    <div class="diagram-title">4-Tier Reconciliation Drilldown &amp; Remediation Architecture</div>
-                    <div class="mermaid">
-                    graph TD
-                        RUN["1. Reconciliation Run Header<br/>(samp_reconciliation_result)<br/>Scope: All Publishers | Total True-Up: $496,800"] --> PROD1["2. Product Result<br/>(samp_product_result)<br/>Product: Oracle Database | Deficit"]
-                        RUN --> PROD2["2. Product Result<br/>(samp_product_result)<br/>Product: Microsoft 365 | Compliant"]
-                        RUN --> PROD3["2. Product Result<br/>(samp_product_result)<br/>Product: VMware vSphere | Deficit"]
-
-                        PROD1 --> SMR1["3. Software Model Result<br/>(samp_software_model_result)<br/>Model: Oracle DB 19c Enterprise | Non-Compliant"]
-                        PROD1 --> SMR2["3. Software Model Result<br/>(samp_software_model_result)<br/>Model: Oracle DB 19c Standard | Compliant"]
-
-                        SMR1 --> LMR1["4. License Metric Result<br/>(samp_license_metric_result)<br/>Metric: Per Processor (Core Factor) | 32 Owned vs 48 Used"]
-
-                        LMR1 --> REM1["5. Remediation Option<br/>(samp_remediation_option)<br/>Action: Purchase Rights | Cost: $420,000"]
-                        LMR1 --> REM2["5. Remediation Option<br/>(samp_remediation_option)<br/>Action: Reallocate / Reclaim Inactive Installs"]
-
-                        classDef run fill:#161b26,stroke:#f59e0b,stroke-width:2px,color:#f8fafc
-                        classDef prod fill:#161b26,stroke:#8b5cf6,stroke-width:2px,color:#f8fafc
-                        classDef model fill:#161b26,stroke:#3b82f6,stroke-width:2px,color:#f8fafc
-                        classDef metric fill:#161b26,stroke:#10b981,stroke-width:2px,color:#f8fafc
-                        classDef remed fill:#161b26,stroke:#ef4444,stroke-width:2px,color:#f8fafc
-
-                        class RUN run
-                        class PROD1,PROD2,PROD3 prod
-                        class SMR1,SMR2 model
-                        class LMR1 metric
-                        class REM1,REM2 remed
-                    </div>
-                </div>
-
-                <div class="data-table-wrapper" style="margin-top: 24px;">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>Result Table</th>
-                                <th>Granularity Level</th>
-                                <th>Parent FK Reference</th>
-                                <th>Key Computed Fields</th>
-                                <th>Auditing Function</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><code>samp_reconciliation_result</code></td>
-                                <td>Header / Entire Run</td>
-                                <td>—</td>
-                                <td>Run Date, Scope, Compliance %, Total True-Up Cost, Over-Licensed Spend</td>
-                                <td>Master execution audit record stamped every time reconciliation runs (scheduled or manual).</td>
-                            </tr>
-                            <tr>
-                                <td><code>samp_product_result</code></td>
-                                <td>Software Product Line</td>
-                                <td><code>reconciliation_result</code></td>
-                                <td>Product, Publisher, License Position, Rights Owned, Rights Required, True-Up Cost</td>
-                                <td>Consolidates multiple editions and models under one product banner (e.g. Oracle Database or Microsoft 365).</td>
-                            </tr>
-                            <tr>
-                                <td><code>samp_software_model_result</code></td>
-                                <td>Specific Software Model</td>
-                                <td><code>product_result</code>, <code>software_model</code></td>
-                                <td>Software Model, Publisher, Status (Compliant/Non-compliant), Unlicensed Installs</td>
-                                <td>Isolates compliance per specific product model edition (e.g. Enterprise vs Standard Edition).</td>
-                            </tr>
-                            <tr>
-                                <td><code>samp_license_metric_result</code></td>
-                                <td>Model + License Metric</td>
-                                <td><code>software_model_result</code>, <code>software_model</code></td>
-                                <td>Metric, Rights Owned, Rights Used, Over/Under Delta, True-Up Cost, Unlicensed Count</td>
-                                <td>Calculates granular compliance balance against specific license metric rules (Per Core, Named User, etc.).</td>
-                            </tr>
-                            <tr>
-                                <td><code>samp_remediation_option</code></td>
-                                <td>Actionable Fix</td>
-                                <td><code>license_metric_result</code></td>
-                                <td>Option Type (Purchase, Remove, Reclaim), Cost, Recommended Quantity</td>
-                                <td>Automated remediation suggestions generated whenever a license metric suffers a deficit.</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/sam/entitlements-and-allocations" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Entitlements &amp; Allocations</span>
-                </a>
-                <a href="/sam/remediation" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Remediation &amp; Reclamation</span>
-                </a>
-            </nav>
-    
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="reading-results">
+<h2>Reading a result in five minutes</h2>
+<ol><li>Open the <strong>product result</strong> with Latest ticked. Is it compliant?</li><li>If not, open the <strong>software model results</strong> and find the one with unlicensed installs.</li><li>Open its <strong>license metric result</strong>. Compare rights owned with rights used.</li><li>Check <strong>Rights needed by</strong>. It lists the exact users or devices.</li><li>Look at the <strong>remediation options</strong> and compare the cost of buying with the work of removing.</li></ol>
+<div class="info-card info-card--tip"><div class="info-card-title">Before you believe a shortfall</div><p>Check that the installs are real and recent, that the edition is right, that test servers are treated as the contract says, and that every entitlement has been entered. Most first-run shortfalls are missing entitlements.</p></div>
+</section>

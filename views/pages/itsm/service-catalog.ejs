@@ -1,357 +1,166 @@
-<%- include('../../partials/head', { title: 'Service Catalog & Request Fulfillment — ITSM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'itsm' }) %>
+<!-- Section 1: 3-Tier Request Architecture -->
+<section class="content-section" id="catalog-mission">
+<h2>Three levels of a request</h2>
+<p>One order can hold several things, and each thing can need several people. That is why a request has three levels.</p>
+<div class="diagram-block"><div class="diagram-title">One order, two items, three tasks</div><div class="mermaid">
+graph TD
+  R["REQ0010042&lt;br/&gt;the order"] --&gt; A["RITM0010051&lt;br/&gt;Developer laptop"]
+  R --&gt; B["RITM0010052&lt;br/&gt;VPN access"]
+  A --&gt; T1["SCTASK&lt;br/&gt;Take one from stock"]
+  A --&gt; T2["SCTASK&lt;br/&gt;Install software"]
+  B --&gt; T3["SCTASK&lt;br/&gt;Add to access group"]
+  class A,B key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Request, <code>sc_request</code></th><th>Requested item, <code>sc_req_item</code></th><th>Catalog task, <code>sc_task</code></th></tr></thead><tbody><tr><td>Is</td><td>The shopping basket after checkout</td><td>One thing in it</td><td>One piece of work</td></tr>
+<tr><td>Numbered</td><td>REQ</td><td>RITM</td><td>SCTASK</td></tr>
+<tr><td>Points up with</td><td></td><td><code>request</code></td><td><code>request_item</code>, and <code>request</code></td></tr>
+<tr><td>Holds</td><td>Who it is for, the total price, overall approval</td><td>The item, its answers, quantity, stage</td><td>The group, the person, the state</td></tr>
+<tr><td>Driven by</td><td>Its items</td><td>A flow, one for each item</td><td>Whoever does the work</td></tr>
+<tr><td>Watched by</td><td>Approvers</td><td><strong>The person who ordered</strong></td><td>The team</td></tr></tbody></table></div>
+<p>The requested item is where the action is. It has the answers, the flow, the approvals and the stage that people see. When somebody says “my request”, they nearly always mean the RITM.</p>
+<h3>How the levels close</h3>
+<p>Tasks close first. When the flow finishes, the item closes. When every item is closed, the request closes. If a request stays open although everything is delivered, look for one item whose flow is still waiting for something.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'itsm', moduleLabel: 'ITSM', activePage: typeof activePage !== 'undefined' ? activePage : 'service-catalog' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#catalog-mission" class="toc-link">3-Tier Request Architecture</a>
-                    <a href="#item-types" class="toc-link">Catalog Items, Producers & Guides</a>
-                    <a href="#table-schema" class="toc-link">Schema & Data Model</a>
-                    <a href="#variables-and-mrvs" class="toc-link">Variables & Multi-Row Sets (MRVS)</a>
-                    <a href="#user-criteria" class="toc-link">User Criteria Security Engine</a>
-                    <a href="#catalog-scripting" class="toc-link">Client Scripts & UI Policies</a>
-                    <a href="#flow-automation" class="toc-link">Flow Designer Fulfillment Engine</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: Catalog Item Types -->
+<section class="content-section" id="item-types">
+<h2>Kinds of catalog item</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Kind</th><th>Table</th><th>Creates</th><th>Use it when</th></tr></thead><tbody><tr><td>Catalog item</td><td><code>sc_cat_item</code></td><td>Request, item and tasks</td><td>Somebody wants a thing or a service</td></tr>
+<tr><td>Record producer</td><td><code>sc_cat_item_producer</code></td><td>A record in any table you name</td><td>You want a friendly form for an incident, a change or an HR case</td></tr>
+<tr><td>Order guide</td><td><code>sc_cat_item_guide</code></td><td>One request with many items</td><td>One event needs several things, such as a new starter</td></tr>
+<tr><td>Content item</td><td><code>sc_cat_item_content</code></td><td>Nothing</td><td>You only want to link to an article or another site</td></tr>
+<tr><td>Standard change</td><td><code>std_change_record_producer</code></td><td>A change</td><td>A pre-approved change</td></tr></tbody></table></div>
+<p>The most common mistake is using a catalog item where a record producer was needed. Ask what should exist afterwards. If the answer is “an incident”, it is a producer. A catalog item for “My printer is broken” produces a request that no incident report will ever count.</p>
+<h3>How an order guide decides</h3>
+<p>Its first page asks a few questions. Its rule base then adds or leaves out items depending on the answers. <strong>Cascade variables</strong> passes answers on to every item that has a variable with the same name, so nobody types their start date five times.</p>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/itsm">ITSM</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Service Catalog & Request Fulfillment</span>
-                </div>
-                <h1 class="content-title">Service Catalog & <span class="gradient-text">Request Fulfillment</span></h1>
-                <p class="content-subtitle">
-                    Master the foundational 3-tier Request model (REQ &gt; RITM &gt; SCTASK), variable data modeling, 
-                    Record Producers, Order Guides, User Criteria security, and Flow Designer automation.
-                </p>
-            </div>
+<!-- Section 3: Schema & Data Model -->
+<section class="content-section" id="table-schema">
+<h2>Tables</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Table</th><th>What it holds</th></tr></thead><tbody><tr><td><code>sc_catalog</code></td><td>A catalog. Most companies need one or two</td></tr>
+<tr><td><code>sc_category</code></td><td>Categories, which can be nested</td></tr>
+<tr><td><code>sc_cat_item</code></td><td>Items. The other kinds above extend it</td></tr>
+<tr><td><code>sc_cat_item_category</code></td><td>Which categories an item appears in</td></tr>
+<tr><td><code>item_option_new</code></td><td>Variables: the questions</td></tr>
+<tr><td><code>question_choice</code></td><td>The choices for a select box or radio button</td></tr>
+<tr><td><code>item_option_new_set</code></td><td>Variable sets: questions you use again</td></tr>
+<tr><td><code>io_set_item</code></td><td>Which sets belong to which item</td></tr>
+<tr><td><code>catalog_ui_policy</code>, <code>catalog_script_client</code></td><td>How the form behaves</td></tr>
+<tr><td><code>sc_cart</code>, <code>sc_cart_item</code></td><td>What is in a basket before checkout</td></tr>
+<tr><td><code>sc_request</code>, <code>sc_req_item</code>, <code>sc_task</code></td><td>What was ordered</td></tr>
+<tr><td><code>sc_item_option</code>, <code>sc_item_option_mtom</code></td><td>The answers, and which item each one belongs to</td></tr>
+<tr><td><code>sc_multi_row_question_answer</code></td><td>Answers inside a multi-row variable set</td></tr>
+<tr><td><code>question_answer</code></td><td>Answers given to a record producer</td></tr></tbody></table></div>
+</section>
 
-            <!-- Section 1: 3-Tier Request Architecture -->
-            <section class="content-section" id="catalog-mission">
-                <h2>The 3-Tier Request Architecture (REQ &gt; RITM &gt; SCTASK)</h2>
-                <p>
-                    ServiceNow implements a structured, 3-tier relational model for handling service requests and goods orders. 
-                    This separation of concerns mirrors modern e-commerce shopping carts:
-                </p>
+<!-- Section 4: Variables & MRVS -->
+<section class="content-section" id="variables-and-mrvs">
+<h2>Asking questions</h2>
+<p>A variable is one question. Its type decides what the person sees and what you get back.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Type</th><th>Use it for</th><th>Watch out for</th></tr></thead><tbody><tr><td>Single line text</td><td>A short answer</td><td>People will type anything. Add a validation pattern</td></tr>
+<tr><td>Multi-line text</td><td>A reason, a description</td><td></td></tr>
+<tr><td>Reference</td><td>Picking a person, a location, a CI</td><td>Add a reference qualifier, or they will scroll through everything</td></tr>
+<tr><td>Lookup select box</td><td>A short list taken from a table</td><td>Slow above about a hundred rows</td></tr>
+<tr><td>Select box, multiple choice</td><td>A fixed list</td><td>Choices live in <code>question_choice</code></td></tr>
+<tr><td>List collector</td><td>Several records from a table</td><td>Hard to use on a phone</td></tr>
+<tr><td>Checkbox, Yes/No</td><td>A decision</td><td>Yes/No makes people answer. An empty checkbox means nothing</td></tr>
+<tr><td>Date, date and time</td><td>A deadline</td><td></td></tr>
+<tr><td>Attachment, masked text</td><td>A file, a secret</td><td>Do not use masked text to collect passwords you will store</td></tr>
+<tr><td>Containers</td><td>Two columns, sections</td><td>Layout only</td></tr></tbody></table></div>
+<h3>Multi-row variable sets</h3>
+<p>When the answer is a table, such as five people who need access, use a multi-row variable set. Each answer is a row in <code>sc_multi_row_question_answer</code>.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Reading the rows on the server</span></div><pre><code class="language-javascript">var rows = current.variables.access_list;   // internal name of the set
+for (var i = 0; i &lt; rows.getRowCount(); i++) {
+    var row = rows.getRow(i);
+    gs.info(row.user.getDisplayValue() + ' needs ' + row.level);
+}</code></pre></div>
+</section>
 
-                <div class="diagram-block">
-                    <div class="diagram-title">3-Tier Request Fulfillment Model & Data Flow</div>
-                    <div class="mermaid">
-                    graph TD
-                        USER["End User in Employee Center / Service Portal"] -->|Submits Shopping Cart| REQ["Tier 1: Request (sc_request)<br>The Cart Envelope (REQ0010042)<br>Tracks Requester, Total Price & Overall Stage"]
-                        
-                        REQ --> RITM1["Tier 2: Requested Item (sc_req_item)<br>Item 1: Developer Laptop (RITM0010042)<br>Executes Item Workflow & Approvals"]
-                        REQ --> RITM2["Tier 2: Requested Item (sc_req_item)<br>Item 2: Corporate VPN Token (RITM0010043)<br>Executes Security Approval Flow"]
-                        
-                        RITM1 --> TASK1["Tier 3: Catalog Task (sc_task)<br>Task 1: IT Asset Procurement<br>Assigned: Hardware Asset Squad"]
-                        RITM1 --> TASK2["Tier 3: Catalog Task (sc_task)<br>Task 2: OS Image & Software Provisioning<br>Assigned: Desktop Support"]
-                        
-                        RITM2 --> TASK3["Tier 3: Catalog Task (sc_task)<br>Task 3: Grant Radius Access Group<br>Assigned: Identity & Access Management"]
-                    </div>
-                </div>
+<section class="content-section" id="where-answers-live">
+<h2>Where answers are stored</h2>
+<div class="diagram-block"><div class="diagram-title">From question to stored answer</div><div class="mermaid">
+graph LR
+    I["sc_cat_item"] --&gt; Q["item_option_new&lt;br/&gt;(the question)"]
+    I --&gt; S["io_set_item"] --&gt; VS["item_option_new_set&lt;br/&gt;(variable set)"] --&gt; Q
+    R["sc_req_item"] --&gt; M["sc_item_option_mtom"] --&gt; A["sc_item_option&lt;br/&gt;(the answer)"]
+    A --&gt; Q
+    R --&gt; MR["sc_multi_row_question_answer&lt;br/&gt;(multi-row answers)"]
+    class R,I key
+</div></div>
+<p>For a record producer there is no requested item, so answers go to <code>question_answer</code> against the record it created.</p>
+<div class="code-block"><div class="code-header"><span class="code-lang">Reading and reporting on variables</span></div><pre><code class="language-javascript">// On one requested item
+var ritm = new GlideRecord('sc_req_item');
+if (ritm.get('number', 'RITM0010042')) {
+    gs.info(ritm.variables.laptop_model.getDisplayValue());
+    var rows = ritm.variables.access_list;          // a multi-row set
+    for (var i = 0; i &lt; rows.getRowCount(); i++) gs.info(rows.getRow(i).system_name);
+}
 
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-tier-req">Tier 1: sc_request (REQ)</button>
-                        <button class="tab-btn" data-tab="tab-tier-ritm">Tier 2: sc_req_item (RITM)</button>
-                        <button class="tab-btn" data-tab="tab-tier-task">Tier 3: sc_task (SCTASK)</button>
-                    </div>
+// Across many: go through the ownership table
+var m = new GlideRecord('sc_item_option_mtom');
+m.addQuery('request_item.cat_item.name', 'Standard Laptop');
+m.addQuery('sc_item_option.item_option_new.name', 'laptop_model');
+m.query();
+while (m.next()) gs.info(m.request_item.number + ': ' + m.sc_item_option.value);</code></pre></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Keep reporting in mind</div><p>Reporting on variables is slow and awkward. If a value matters to anybody but the fulfiller, copy it to a real field.</p></div>
+</section>
 
-                    <div class="tab-panel active" id="tab-tier-req">
-                        <h3>Tier 1: Request Envelope (<code>sc_request</code>)</h3>
-                        <p>
-                            Represents the overall order container. If a user orders 3 different items simultaneously, 
-                            only <strong>one</strong> <code>sc_request</code> record is generated.
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Key Columns:</strong> <code>requested_for</code> (User), <code>price</code> (Total order value), <code>stage</code> (Request-level stage), <code>delivery_address</code>.</li>
-                            <li><strong>Request-Level Approvals:</strong> Out-of-the-box, if the total cart price exceeds a threshold (e.g. $1,000), a Request-level financial approval is triggered before child RITMs begin executing.</li>
-                        </ul>
-                    </div>
+<!-- Section 5: User Criteria -->
+<section class="content-section" id="user-criteria">
+<h2>Who can see an item</h2>
+<p>A <code>user_criteria</code> record describes a set of people by user, group, role, department, company or location, or with a script. You then attach it to an item, a category or a whole catalog.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>List</th><th>Effect</th></tr></thead><tbody><tr><td>Available For</td><td>These people can see and order it. Empty means everyone</td></tr>
+<tr><td>Not Available For</td><td>These people cannot, <strong>even if they are also in the first list</strong></td></tr></tbody></table></div>
+<p>Within one record, <strong>Match all</strong> decides between “and” and “or”. Records attached to the same list are always “or”.</p>
+<p>Scripted criteria are evaluated for every item a person might see, so one slow script makes the whole catalog slow. Set <code>answer</code> to true or false, and use the variable <code>user_id</code> instead of <code>gs.getUserID()</code>, because you may be checking on somebody else’s behalf.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">Hiding is not refusing</div><p>If an item must not be ordered without a condition, check that condition in the flow as well. A link to the item can be shared.</p></div>
+</section>
 
-                    <div class="tab-panel" id="tab-tier-ritm">
-                        <h3>Tier 2: Requested Item (<code>sc_req_item</code>)</h3>
-                        <p>
-                            Represents the specific goods or service ordered from the catalog. Each distinct item ordered creates 
-                            its own RITM record child of the parent REQ.
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Key Columns:</strong> <code>request</code> (Parent REQ), <code>cat_item</code> (Catalog item definition), <code>quantity</code>, <code>price</code>, <code>stage</code>.</li>
-                            <li><strong>Workflow Engine:</strong> Each RITM independently initiates its dedicated <strong>Flow Designer Flow</strong> or Workflow, handling item-specific manager approvals and variable capture.</li>
-                        </ul>
-                    </div>
+<!-- Section 6: Client Scripting & UI Policies -->
+<section class="content-section" id="catalog-scripting">
+<h2>Making the form react</h2>
+<p>Try these in order, and stop at the first that works.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Tool</th><th>Table</th><th>For</th></tr></thead><tbody><tr><td>Variable settings</td><td><code>item_option_new</code></td><td>Mandatory, default value, reference qualifier</td></tr>
+<tr><td>Catalog UI policy</td><td><code>catalog_ui_policy</code></td><td>Show, hide or require a question depending on another</td></tr>
+<tr><td>Catalog client script</td><td><code>catalog_script_client</code></td><td>Calculating a value, or checking one against the server</td></tr></tbody></table></div>
+<p>A client script uses the same <code>g_form</code> as elsewhere, with the variable’s name: <code>g_form.getValue('operating_system')</code>. Each script and policy says where it applies: the catalog form, requested items, catalog tasks, or target records. If a question behaves on the portal and not on the task, that setting is why.</p>
+</section>
 
-                    <div class="tab-panel" id="tab-tier-task">
-                        <h3>Tier 3: Catalog Task (<code>sc_task</code>)</h3>
-                        <p>
-                            Represents discrete units of fulfillment work assigned to technical resolver groups to deliver the requested item.
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Key Columns:</strong> <code>request_item</code> (Parent RITM), <code>request</code> (Top REQ), <code>assignment_group</code>, <code>assigned_to</code>, <code>state</code>.</li>
-                            <li><strong>Task Coordination:</strong> Multiple <code>sc_task</code> records can execute sequentially (Task B waits for Task A) or concurrently in parallel.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
+<!-- Section 7: Flow Designer Fulfillment -->
+<section class="content-section" id="flow-automation">
+<h2>What happens after Submit</h2>
+<p>Each item names the flow that fulfils it. One flow serving twenty items is easier to look after than twenty flows, so put the differences in variables.</p>
+<div class="diagram-block"><div class="diagram-title">A typical item flow</div><div class="mermaid">
+graph TD
+  S["Trigger: Service Catalog"] --&gt; G["Get Catalog Variables"]
+  G --&gt; A{"Ask for Approval&lt;br/&gt;requester’s manager"}
+  A --&gt;|rejected| X["Stage: Request Cancelled&lt;br/&gt;tell the person why"]
+  A --&gt;|approved| T1["Create Catalog Task&lt;br/&gt;prepare the device"]
+  T1 --&gt; T2["Create Catalog Task&lt;br/&gt;hand it over"]
+  T2 --&gt; D["Stage: Completed&lt;br/&gt;item closes"]
+  class A key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Good to know</th><th>Why</th></tr></thead><tbody><tr><td>Use the <strong>Service Catalog</strong> trigger, not a record trigger on <code>sc_req_item</code></td><td>It gives you the item and its variables, and runs once</td></tr>
+<tr><td><strong>Get Catalog Variables</strong> comes first</td><td>Without it the answers do not appear as data pills</td></tr>
+<tr><td>Tick Wait on <strong>Create Catalog Task</strong></td><td>Otherwise the next step starts at once</td></tr>
+<tr><td>Set the stage as you go</td><td>It is the only progress the requester sees</td></tr>
+<tr><td>Handle rejection</td><td>An item that is refused with no reason produces a phone call</td></tr></tbody></table></div>
+</section>
 
-            <!-- Section 2: Catalog Item Types -->
-            <section class="content-section" id="item-types">
-                <h2>Catalog Item Types & Architectural Usage</h2>
-                <p>
-                    ServiceNow provides four primary catalog item classifications designed for specific user interaction models:
-                </p>
+<section class="content-section" id="catalog-design">
+<h2>Designing items people finish</h2>
+<ul><li>Ask only what you cannot look up. You already know the requester’s manager, location and cost centre.</li><li>Put common questions in a variable set and reuse it.</li><li>Choose the right kind: a <strong>record producer</strong> for something broken, an <strong>item</strong> for something wanted, an <strong>order guide</strong> for several things at once.</li><li>Give the item stages that mean something to the person waiting: “Waiting for your manager”, not “Approval 1”.</li><li>Retire items nobody has ordered in a year.</li></ul>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Standard Catalog Item (<code>sc_cat_item</code>)</h4>
-                        </div>
-                        <p>
-                            The core shopping item (e.g. <em>"Standard Developer Laptop"</em>, <em>"Request Database Backup Restore"</em>). 
-                            Follows the full 3-tier Request model and initiates automated Flow Designer fulfillment.
-                        </p>
-                    </div>
+<section class="content-section" id="catalog-troubleshooting">
+<h2>When a request gets stuck</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Symptom</th><th>Check</th></tr></thead><tbody><tr><td>Nobody can see the item</td><td>Active, in a category, in the right catalog, and user criteria on both item and category</td></tr>
+<tr><td>Only some people can see it</td><td>“Not available for” wins over “Available for”</td></tr>
+<tr><td>No tasks appear</td><td>Is the flow active and published? Open the flow context on the requested item</td></tr>
+<tr><td>Stuck in “Waiting for approval”</td><td>Is there an approver? The requester may have no manager</td></tr>
+<tr><td>Request stays open</td><td>It closes when every requested item is closed</td></tr>
+<tr><td>Variables missing on the task</td><td>Tick “Applies on catalog tasks”, or add the variable editor to the form</td></tr></tbody></table></div>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Record Producer (<code>sc_cat_item_producer</code>)</h4>
-                        </div>
-                        <p>
-                            Provides a simplified, user-friendly portal form that creates a record on <strong>any table outside the request hierarchy</strong> 
-                            (e.g., creating an <code>incident</code>, <code>change_request</code>, or <code>facilities_request</code>) with direct variable-to-field mapping.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Order Guide (<code>sc_cat_item_guide</code>)</h4>
-                        </div>
-                        <p>
-                            Guides the user through multi-item bundle onboarding (e.g., <em>"New Employee Onboarding"</em>). 
-                            Uses rule bases to conditionally add items (Laptop, Badge, Desk, Email Account) based on answers to initial questions.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Content Item (<code>sc_cat_item_content</code>)</h4>
-                        </div>
-                        <p>
-                            A catalog link pointing directly to an external URL, internal Knowledge Article, or custom portal page, 
-                            allowing seamless documentation integration in the service taxonomy.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 3: Schema & Data Model -->
-            <section class="content-section" id="table-schema">
-                <h2>Catalog Data Model & Table Registry</h2>
-                <p>
-                    The Service Catalog schema is structured into taxonomy, definitions, and variable containers:
-                </p>
-
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Table Name</th>
-                            <th>Parent Extension</th>
-                            <th>Operational Scope</th>
-                            <th>Key Columns</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><code>sc_catalog</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Master catalogs (e.g. Service Catalog, Technical Catalog, HR Services).</td>
-                            <td><code>title</code>, <code>description</code>, <code>active</code>, <code>manager</code></td>
-                        </tr>
-                        <tr>
-                            <td><code>sc_category</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Hierarchical category taxonomy tree within a catalog.</td>
-                            <td><code>title</code>, <code>sc_catalog</code> (Ref), <code>parent</code> (Ref to self)</td>
-                        </tr>
-                        <tr>
-                            <td><code>sc_cat_item</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Master definitions of catalog items, record producers, and order guides.</td>
-                            <td><code>name</code>, <code>category</code>, <code>price</code>, <code>flow_designer_flow</code>, <code>active</code></td>
-                        </tr>
-                        <tr>
-                            <td><code>item_option_new</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Catalog variable definitions (questions on the form).</td>
-                            <td><code>name</code>, <code>question_text</code>, <code>type</code>, <code>mandatory</code>, <code>order</code></td>
-                        </tr>
-                        <tr>
-                            <td><code>item_option_new_set</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Reusable bundles of variables (Single-row or Multi-row).</td>
-                            <td><code>title</code>, <code>internal_name</code>, <code>type</code> (Single/Multi-row)</td>
-                        </tr>
-                        <tr>
-                            <td><code>sc_item_option</code></td>
-                            <td>None (Base Table)</td>
-                            <td>Stores the actual user answers submitted for a specific RITM.</td>
-                            <td><code>item_option_new</code> (Ref), <code>value</code> (String)</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Section 4: Variables & MRVS -->
-            <section class="content-section" id="variables-and-mrvs">
-                <h2>Catalog Variables & Multi-Row Variable Sets (MRVS)</h2>
-                <p>
-                    Variables collect dynamic information from requesters. ServiceNow supports over 25 variable data types:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Core Variable Types</h4>
-                        </div>
-                        <p>
-                            • <strong>Single Line / Multi-Line Text:</strong> Freeform string input.<br>
-                            • <strong>Reference:</strong> Dynamically links to platform tables (e.g., <code>sys_user</code>, <code>cmdb_ci</code>).<br>
-                            • <strong>Select Box / Multiple Choice:</strong> Static or scripted choice lists.<br>
-                            • <strong>Container Start / Split / End:</strong> Controls responsive 2-column layout on the portal.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Multi-Row Variable Sets (MRVS)</h4>
-                        </div>
-                        <p>
-                            Allows requesters to add multiple dynamic rows of tabular data (e.g. <em>"Add 5 database user permissions"</em>). 
-                            Stored as a JSON array string in the backend and easily parsed in Flow Designer or script using <code>JSON.parse(current.variables.my_mrvs)</code>.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 5: User Criteria -->
-            <section class="content-section" id="user-criteria">
-                <h2>User Criteria Security Engine (<code>user_criteria</code>)</h2>
-                <p>
-                    <strong>User Criteria</strong> governs catalog visibility, controlling who can view and order specific items, 
-                    categories, or entire catalogs based on platform identity attributes:
-                </p>
-
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Criteria Scope</th>
-                            <th>Matching Mechanism</th>
-                            <th>Example Use Case</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td><strong>Available For (Whitelisting)</strong></td>
-                            <td>Users matching Role, Group, Department, Company, Location, or Script.</td>
-                            <td>Only users in the <em>Engineering</em> department can see the <em>AWS Sandbox</em> item.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Not Available For (Blacklisting)</strong></td>
-                            <td>Explicit exclusion takes absolute precedence over whitelist rules.</td>
-                            <td>Contractor roles (<code>u_contractor</code>) are blocked from ordering corporate credit cards.</td>
-                        </tr>
-                        <tr>
-                            <td><strong>Scripted User Criteria</strong></td>
-                            <td>Custom JavaScript evaluated dynamically against <code>user_id</code>.</td>
-                            <td>Evaluates whether user has completed annual compliance training before granting server access.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Section 6: Client Scripting & UI Policies -->
-            <section class="content-section" id="catalog-scripting">
-                <h2>Catalog Client Scripts & Catalog UI Policies</h2>
-                <p>
-                    Dynamic form behaviors are implemented using client-side rules configured specifically for catalog item contexts:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Catalog UI Policies</h4>
-                        </div>
-                        <p>
-                            No-code conditional logic. Dynamically sets variables to <strong>Mandatory</strong>, <strong>Visible</strong>, 
-                            or <strong>Read-Only</strong> based on choices selected by the requester (e.g., if <em>"Need Laptop Monitor = Yes"</em>, show <em>"Monitor Size"</em>).
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Catalog Client Scripts</h4>
-                        </div>
-                        <p>
-                            JavaScript handlers running on <code>onLoad</code>, <code>onChange</code>, and <code>onSubmit</code>. 
-                            Utilizes <code>g_form</code> methods to interact with variables (e.g., <code>g_form.getValue('variables.target_server')</code>) 
-                            and execute asynchronous <code>GlideAjax</code> calls.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 7: Flow Designer Fulfillment -->
-            <section class="content-section" id="flow-automation">
-                <h2>Flow Designer Fulfillment Automation</h2>
-                <p>
-                    Modern ServiceNow implementations execute catalog fulfillment through <strong>Flow Designer</strong>, 
-                    replacing legacy Workflow Editor routines with visual, low-code action pipelines:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Typical RITM Flow Designer Execution Pipeline</div>
-                    <div class="mermaid">
-                    graph TD
-                        TRIG["Trigger: Service Catalog Record Created<br>(sc_req_item inserted)"] --> APP1["Action: Ask for Approval<br>Approver: Manager of requested_for"]
-                        
-                        APP1 --> WAIT1{"Approval Decision"}
-                        WAIT1 -->|Approved| STAGE1["Update Stage: Fulfillment"]
-                        WAIT1 -->|Rejected| REJ["Update Stage: Request Cancelled<br>RITM state = Closed Incomplete (4)"]
-                        
-                        STAGE1 --> TASK1["Action: Create Catalog Task (sc_task)<br>Hardware Provisioning & Asset Allocation"]
-                        TASK1 --> WAIT2["Wait for Task Completion"]
-                        
-                        WAIT2 --> TASK2["Action: Create Catalog Task (sc_task)<br>Shipping & Delivery Confirmation"]
-                        TASK2 --> WAIT3["Wait for Task Completion"]
-                        
-                        WAIT3 --> COMP["Update RITM & REQ: Closed Complete (3)<br>Send Automated Email Notification"]
-                    </div>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/itsm/change-management" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Change & Release Management</span>
-                </a>
-                <a href="/itsm/knowledge-management" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Knowledge Management & KCS</span>
-                </a>
-            </nav>
-
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<!-- Page Navigation Footer -->

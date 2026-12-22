@@ -1,464 +1,135 @@
-<%- include('../../partials/head', { title: 'Third-Party Risk Management — IRM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'irm' }) %>
+<!-- What is TPRM -->
+<section class="content-section" id="what-is-tprm">
+<h2>Risk that comes from other companies</h2>
+<p>Your suppliers hold your data, run your systems and sit inside your services. When one of them fails, your customers see your name.</p>
+<p>Third-party Risk Management (TPRM) answers three questions for each: how much could they hurt us, how good are they really, and has that changed since we last looked?</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Word</th><th>Means</th></tr></thead><tbody><tr><td>Third party</td><td>The company, <code>core_company</code></td></tr>
+<tr><td>Engagement</td><td>One thing they do for you, <code>sn_vdr_risk_asmt_vendor_engagement</code>. <strong>Risk lives here</strong></td></tr>
+<tr><td>Fourth party</td><td>A company they depend on</td></tr>
+<tr><td>Inherent risk questionnaire (IRQ)</td><td>Questions to <strong>your own</strong> people about what the supplier will do</td></tr>
+<tr><td>External assessment</td><td>Questions to <strong>the supplier</strong></td></tr>
+<tr><td>Tier</td><td>How closely you will look, decided by the first questionnaire</td></tr></tbody></table></div>
+<p>The older name, Vendor Risk Management, is still in the table names.</p>
+</section>
 
-<main class="irm-page">
-        <div class="irm-page-layout">
-            <aside class="irm-sidebar">
-                <%- include('../../partials/sidebar-nav', { module: 'irm', moduleLabel: 'IRM', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-                <div class="sidebar-section toc-section">
-                    <div class="sidebar-label">On This Page</div>
-                    <nav class="sidebar-nav">
-                        <a href="#what-is-tprm" class="toc-link">What is TPRM?</a>
-                        <a href="#vendor-lifecycle" class="toc-link">Vendor Risk Lifecycle</a>
-                        <a href="#assessment-engine" class="toc-link">Smart Assessment Engine</a>
-                        <a href="#tiering-scoring" class="toc-link">Vendor Tiering & Scoring</a>
-                        <a href="#tprm-data-model" class="toc-link">TPRM Data Model</a>
-                        <a href="#continuous-vendor-monitoring" class="toc-link">Continuous Vendor Monitoring</a>
-                        <a href="#developer-tprm" class="toc-link">Developer Patterns</a>
-                    </nav>
-                </div>
-            </aside>
+<!-- Vendor Risk Lifecycle -->
+<section class="content-section" id="vendor-lifecycle">
+<h2>From an idea to an end</h2>
+<div class="diagram-block"><div class="diagram-title">Due diligence and after</div><div class="mermaid">
+graph LR
+  R["Request&lt;br/&gt;any employee"] --&gt; I["Inherent risk&lt;br/&gt;questionnaire"] --&gt; T["Tier"]
+  T --&gt;|low| A["Approve"]
+  T --&gt;|higher| E["External assessment&lt;br/&gt;and documents"]
+  E --&gt; O["Issues and&lt;br/&gt;observations"] --&gt; A
+  A --&gt; C["Contract with the&lt;br/&gt;right clauses"] --&gt; M["Monitor and&lt;br/&gt;reassess"]
+  M --&gt; X["Offboard"]
+  M -.-&gt; E
+  class T key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Stage</th><th>What good looks like</th></tr></thead><tbody><tr><td>Request</td><td>It is started <strong>before</strong> the contract is signed. Connect it to purchasing, so that no order is possible without it</td></tr>
+<tr><td>Inherent risk</td><td>Answered by the person who wants the supplier, in ten minutes</td></tr>
+<tr><td>Assessment</td><td>Only as long as the tier deserves</td></tr>
+<tr><td>Contract</td><td>Promises about security, audits, notification and leaving are written into it</td></tr>
+<tr><td>Monitoring</td><td>Reassessed on a schedule set by the tier, and when something happens</td></tr>
+<tr><td>Offboarding</td><td>Data returned or destroyed, access removed, and proof of both</td></tr></tbody></table></div>
+<p>The last stage is the one most often forgotten. A supplier you left two years ago may still have a login.</p>
+</section>
 
-            <div class="irm-content">
-                <div class="content-header">
-                    <div class="breadcrumb">
-                        <a href="/">Home</a>
-                        <span class="breadcrumb-sep">›</span>
-                        <a href="/irm">IRM</a>
-                        <span class="breadcrumb-sep">›</span>
-                        <span>Third-Party Risk Management</span>
-                    </div>
-                    <h1 class="content-title">Third-Party Risk <span class="gradient-text">Management</span></h1>
-                    <p class="content-subtitle">
-                        Manage vendor and third-party risk at scale — from initial due diligence and questionnaires 
-                        to continuous monitoring. Understand how ServiceNow TPRM automates the entire vendor 
-                        risk lifecycle using the Smart Assessment Engine.
-                    </p>
-                </div>
+<!-- Smart Assessment Engine -->
+<section class="content-section" id="assessment-engine">
+<h2>Assessments</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Internal assessment</th><th>External assessment</th></tr></thead><tbody><tr><td>For your own people</td><td>For the supplier’s contact, on the portal</td></tr>
+<tr><td>“Will they store personal data?”</td><td>“Is personal data encrypted? Attach the report.”</td></tr>
+<tr><td>Decides the tier</td><td>Decides whether you are satisfied</td></tr></tbody></table></div>
+<h3>States of an external assessment</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>What is going on</th></tr></thead><tbody><tr><td>Draft</td><td>Questionnaires and document requests are chosen, often by rules based on the first questionnaire</td></tr>
+<tr><td>Submitted to third party</td><td>They are answering</td></tr>
+<tr><td>Responses received</td><td>You read the answers, and ask again where needed</td></tr>
+<tr><td>Generating observations</td><td>Wrong answers become issues by rule</td></tr>
+<tr><td>Finalizing with third party</td><td>They fix, explain or refuse</td></tr>
+<tr><td>Closed</td><td>You have decided</td></tr></tbody></table></div>
+<p>Questionnaires use one of two engines: the classic one, or the newer <strong>Smart Assessment Engine</strong> (<code>sn_smart_asmt_</code>), which allows sections, branching and reuse of earlier answers. Accept standard answers such as SIG, CAIQ or a SOC 2 report where you can. A supplier who has a hundred customers cannot answer a hundred different questionnaires well.</p>
+</section>
 
-                <!-- What is TPRM -->
-                <section class="content-section" id="what-is-tprm">
-                    <h2>What is TPRM?</h2>
-                    <p>
-                        <strong>Third-Party Risk Management (TPRM)</strong> extends ServiceNow IRM beyond internal 
-                        risk management to cover the entire ecosystem of external vendors, suppliers, partners, and 
-                        service providers that your organization depends on. Every third-party relationship introduces 
-                        risk — data breaches, compliance failures, supply chain disruptions, and operational dependencies.
-                    </p>
-                    <p>
-                        ServiceNow TPRM provides a structured, automated framework to assess, score, monitor, and 
-                        manage vendor risk throughout the engagement lifecycle. It integrates directly with the broader 
-                        IRM suite, meaning vendor risks roll up into your organization's overall risk posture alongside 
-                        internal risks, controls, and compliance data.
-                    </p>
+<!-- Vendor Tiering & Risk Scoring -->
+<section class="content-section" id="tiering-scoring">
+<h2>Tiers and scores</h2>
+<p><strong>Tier</strong> comes from what they do for you, not from how good they are.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Tier</th><th>Typical supplier</th><th>What you do</th><th>How often</th></tr></thead><tbody><tr><td>1, critical</td><td>Hosts your customer data</td><td>Full questionnaire, evidence, a call, tested exit plan</td><td>Every year</td></tr>
+<tr><td>2, high</td><td>Processes staff data</td><td>Questionnaire and reports</td><td>Every year</td></tr>
+<tr><td>3, moderate</td><td>Has some access, no sensitive data</td><td>Short questionnaire</td><td>Every two years</td></tr>
+<tr><td>4, low</td><td>Office plants</td><td>Nothing beyond the contract</td><td>At renewal</td></tr></tbody></table></div>
+<p><strong>Score</strong> comes from the answers, from open issues and from outside ratings. Rules in <code>sn_vdr_risk_asmt_engagement_risk_scoring_rule</code> and <code>sn_vdr_risk_asmt_vendor_risk_scoring_rule</code> say how they are combined, first for each engagement and then for the company.</p>
+<p>Read them together. A poor score in tier 4 is not interesting. An average score in tier 1 is.</p>
+</section>
 
-                    <div class="info-card info-card--important">
-                        <div class="info-card-title">Why TPRM Matters</div>
-                        <p>
-                            Regulatory frameworks like <strong>GDPR</strong>, <strong>SOC 2</strong>, <strong>DORA</strong>, 
-                            and <strong>ISO 27001</strong> increasingly require organizations to demonstrate that they 
-                            assess and monitor third-party risks. A vendor data breach can be as damaging as an internal 
-                            one — and regulators hold <em>you</em> accountable for your vendors' security posture.
-                        </p>
-                    </div>
-                </section>
+<!-- TPRM Data Model -->
+<section class="content-section" id="tprm-data-model">
+<h2>Tables</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Table</th><th>What it holds</th></tr></thead><tbody><tr><td><code>core_company</code></td><td>The third party</td></tr>
+<tr><td><code>sn_tprm_dd_request</code></td><td>The due diligence request that starts everything</td></tr>
+<tr><td><code>sn_vdr_risk_asmt_vendor_engagement</code></td><td>One thing they do for you</td></tr>
+<tr><td><code>sn_vdr_risk_asmt_internal_assessment</code></td><td>The inherent risk questionnaire, answered by your own people</td></tr>
+<tr><td><code>sn_vdr_risk_asmt_vdr_tiering_assessment</code></td><td>Decides how closely to look</td></tr>
+<tr><td><code>sn_vdr_risk_asmt_assessment</code></td><td>The external assessment sent to them</td></tr>
+<tr><td><code>sn_vdr_risk_asmt_issue</code></td><td>Findings they have to answer</td></tr>
+<tr><td><code>sn_vdr_risk_asmt_task</code></td><td>Follow-up work</td></tr>
+<tr><td><code>sn_vdr_risk_asmt_security_score</code></td><td>Ratings from intelligence providers</td></tr>
+<tr><td><code>sn_tprm_dd_generation_rule</code></td><td>Rules that start new due diligence when something changes</td></tr>
+<tr><td><code>vm_vdr_contact</code></td><td>People at the third party who can sign in to the portal</td></tr></tbody></table></div>
+<div class="diagram-block"><div class="diagram-title">From request to rating</div><div class="mermaid">
+graph TD
+    R["sn_tprm_dd_request"] --&gt; E["sn_vdr_risk_asmt_vendor_engagement"]
+    CO["core_company"] --&gt; E
+    E --&gt; IA["sn_vdr_risk_asmt_internal_assessment"]
+    IA --&gt;|decides the questions| A["sn_vdr_risk_asmt_assessment"]
+    A --&gt; IS["sn_vdr_risk_asmt_issue"]
+    A --&gt; SR["sn_vdr_risk_asmt_engagement_risk_scoring_rule"]
+    SS["sn_vdr_risk_asmt_security_score"] --&gt; SR
+    SR --&gt; RT["Engagement rating"] --&gt; VR["Third-party rating&lt;br/&gt;(sn_vdr_risk_asmt_vendor_risk_scoring_rule)"]
+    class E,A key
+</div></div>
+<h3>External assessment states</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>Whose move</th></tr></thead><tbody><tr><td>Draft</td><td>Yours. Questionnaires and document requests are being chosen</td></tr>
+<tr><td>Submitted to third party</td><td>Theirs</td></tr>
+<tr><td>Responses received</td><td>Yours. Read the answers</td></tr>
+<tr><td>Generating observations</td><td>Yours. Raise issues and tasks</td></tr>
+<tr><td>Finalizing with third party</td><td>Both. Agree what will be fixed</td></tr>
+<tr><td>Closed</td><td>Rating final</td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Two assessment engines</div><p>The classic engine stores questionnaires in <code>asmt_metric_type</code> and answers in <code>asmt_assessment_instance</code>. The Smart Assessment Engine uses <code>sn_smart_asmt_template</code> and <code>sn_smart_asmt_instance</code>. Find out which your instance uses before you write a report.</p></div>
+</section>
 
-                <!-- Vendor Risk Lifecycle -->
-                <section class="content-section" id="vendor-lifecycle">
-                    <h2>Vendor Risk Lifecycle</h2>
-                    <p>
-                        ServiceNow TPRM follows a structured lifecycle that takes a vendor engagement from initial 
-                        request through active monitoring and eventual offboarding. Each stage has defined gates, 
-                        approvals, and automation points.
-                    </p>
+<!-- Continuous Vendor Monitoring -->
+<section class="content-section" id="continuous-vendor-monitoring">
+<h2>Between assessments</h2>
+<p>A questionnaire is true on the day it was answered. Things that tell you more, sooner:</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Signal</th><th>Where it comes from</th></tr></thead><tbody><tr><td>Security rating</td><td>A rating service, stored in <code>sn_vdr_risk_asmt_security_score</code></td></tr>
+<tr><td>News, sanctions, money trouble</td><td>A content provider</td></tr>
+<tr><td>Their incidents that touched you</td><td>Your own incident table</td></tr>
+<tr><td>A new flaw in software they supply</td><td><a href="/secops/vulnerability-response">Vulnerability Response</a></td></tr>
+<tr><td>A certificate that has run out</td><td>A date on the engagement</td></tr></tbody></table></div>
+<p>Decide beforehand what each signal does: tell someone, open an issue, or start a reassessment. A rating that nobody has to act on is only a subscription.</p>
+<p>In the EU, <strong>DORA</strong> asks financial companies to keep a register of all IT suppliers, with their contracts and subcontractors. Operational Resilience has its own records for that, and reads from the same third parties.</p>
+</section>
 
-                    <div class="diagram-block">
-                        <div class="diagram-title">TPRM Vendor Engagement Lifecycle</div>
-                        <div class="mermaid">
-                        flowchart LR
-                            A["1. Request<br/>Due Diligence"] --> B["2. Inherent Risk<br/>Assessment (IRQ)"]
-                            B --> C["3. Due Diligence<br/>(External Assessment)"]
-                            C --> D["4. Manager<br/>Review & Approval"]
-                            D --> E["5. Contract Risk<br/>Approval"]
-                            E --> F["6. Active<br/>Monitoring"]
-                            F --> G["7. Offboarding<br/>& Close"]
-                            
-                            style A fill:transparent,stroke:#10b981,color:#d1d5db
-                            style B fill:transparent,stroke:#3b82f6,color:#d1d5db
-                            style C fill:transparent,stroke:#8b5cf6,color:#d1d5db
-                            style D fill:transparent,stroke:#f59e0b,color:#d1d5db
-                            style E fill:transparent,stroke:#ef4444,color:#d1d5db
-                            style F fill:transparent,stroke:#06b6d4,color:#d1d5db
-                            style G fill:transparent,stroke:#6b7280,color:#d1d5db
-                        </div>
-                    </div>
-
-                    <h3>Stage Breakdown</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Stage</th>
-                                    <th>Who</th>
-                                    <th>What Happens</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>1. Request Due Diligence</strong></td>
-                                    <td>Business Owner / Procurement</td>
-                                    <td>Internal user submits a request to engage a new third party. Basic vendor info is captured (company name, type, services provided).</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>2. Inherent Risk Assessment (IRQ)</strong></td>
-                                    <td>Risk Team (Internal)</td>
-                                    <td>An <strong>Internal Risk Questionnaire</strong> is completed to classify the vendor's inherent risk. Responses automatically generate a <strong>risk tier</strong> (Critical, High, Medium, Low) which determines the scope of due diligence required.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>3. Due Diligence</strong></td>
-                                    <td>Third Party (External)</td>
-                                    <td>Based on the risk tier, specific questionnaires and document requests are sent to the vendor. This may include SIG questionnaires, SOC 2 report requests, or custom assessment templates.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>4. Manager Review</strong></td>
-                                    <td>Risk Manager</td>
-                                    <td>Risk manager reviews assessment responses, evaluates findings, identifies gaps, and creates issues for any unacceptable findings.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>5. Contract Risk Approval</strong></td>
-                                    <td>Senior Leadership / Legal</td>
-                                    <td>Final risk-based approval for the engagement. Risk conditions and SLA requirements may be embedded into the contract.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>6. Active Monitoring</strong></td>
-                                    <td>Automated / Risk Team</td>
-                                    <td>Ongoing monitoring through periodic reassessments, risk intelligence feeds, and automated indicator checks. The system alerts teams when vendor risk posture changes.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>7. Offboarding</strong></td>
-                                    <td>Procurement / IT</td>
-                                    <td>When the engagement ends, the vendor is offboarded — access is revoked, data handling is verified, and the engagement is formally closed.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-
-                <!-- Smart Assessment Engine -->
-                <section class="content-section" id="assessment-engine">
-                    <h2>Smart Assessment Engine (SAE)</h2>
-                    <p>
-                        The <strong>Smart Assessment Engine</strong> is the questionnaire and survey framework that 
-                        powers TPRM assessments. It replaced the legacy "Classic Assessment" framework starting 
-                        with the Zurich release and provides a modern, low-code approach to building and managing 
-                        vendor assessments.
-                    </p>
-
-                    <h3>Key Capabilities</h3>
-                    <ul>
-                        <li><strong>Template Designer</strong> — Drag-and-drop, low-code interface for building questionnaires. Supports branching logic, conditional questions, and section delegation.</li>
-                        <li><strong>SIG Questionnaire Support</strong> — Out-of-the-box templates for the Standard Information Gathering (SIG) questionnaire, the industry-standard vendor assessment format.</li>
-                        <li><strong>Automated Triggering</strong> — Assessments can be triggered automatically based on IRQ responses, risk tiers, recurring schedules, or event-driven workflows (e.g., a security incident at the vendor).</li>
-                        <li><strong>Collaboration Features</strong> — Live presence indicators, section delegation (allowing different vendor teams to complete different sections), and question-level comments for seamless back-and-forth.</li>
-                        <li><strong>Scoring & Evidence</strong> — Responses are auto-scored against defined criteria, and vendors can attach evidence documents directly to individual questions.</li>
-                    </ul>
-
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">Assessment Triggering Flow</div>
-                        <p>
-                            The most common pattern is: <strong>IRQ Score → Risk Tier → Assessment Template Selection</strong>. 
-                            For example, a "Critical" tier vendor might receive a full 300-question SIG assessment, 
-                            while a "Low" tier vendor gets a simplified 20-question security checklist. This is 
-                            configured through <strong>Vendor Risk Scoring Rules</strong> on the 
-                            <code>sn_vdr_risk_asmt_vendor_risk_scoring_rule</code> table.
-                        </p>
-                    </div>
-                </section>
-
-                <!-- Vendor Tiering & Risk Scoring -->
-                <section class="content-section" id="tiering-scoring">
-                    <h2>Vendor Tiering & Risk Scoring</h2>
-                    <p>
-                        Not all vendors carry the same risk. A cloud provider hosting your customer data is fundamentally 
-                        different from an office supplies vendor. ServiceNow TPRM uses a <strong>tiered classification 
-                        system</strong> to ensure that risk management effort is proportional to actual risk.
-                    </p>
-
-                    <h3>Risk Tier Classification</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Tier</th>
-                                    <th>Criteria</th>
-                                    <th>Assessment Depth</th>
-                                    <th>Reassessment Frequency</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><span style="color:#ef4444;font-weight:600;">Critical</span></td>
-                                    <td>Handles PII/PHI, has system access, single-source dependency</td>
-                                    <td>Full SIG + SOC 2 + Pen Test Review</td>
-                                    <td>Annually + Event-Triggered</td>
-                                </tr>
-                                <tr>
-                                    <td><span style="color:#f59e0b;font-weight:600;">High</span></td>
-                                    <td>Accesses internal systems, processes sensitive data</td>
-                                    <td>SIG Core + SOC 2 Review</td>
-                                    <td>Annually</td>
-                                </tr>
-                                <tr>
-                                    <td><span style="color:#3b82f6;font-weight:600;">Medium</span></td>
-                                    <td>Limited data access, standard business services</td>
-                                    <td>Abbreviated Questionnaire</td>
-                                    <td>Every 2 Years</td>
-                                </tr>
-                                <tr>
-                                    <td><span style="color:#10b981;font-weight:600;">Low</span></td>
-                                    <td>No data access, no system integration, commodity services</td>
-                                    <td>Self-Certification Only</td>
-                                    <td>Every 3 Years</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <h3>Component-Based Scoring</h3>
-                    <p>
-                        TPRM uses a <strong>component-based scoring model</strong> where the overall vendor risk 
-                        score is calculated from weighted components. Each component evaluates a specific risk domain 
-                        (e.g., Information Security, Business Continuity, Privacy, Compliance).
-                    </p>
-
-                    <div class="diagram-block">
-                        <div class="diagram-title">Vendor Risk Score Composition</div>
-                        <div class="mermaid">
-                        flowchart TB
-                            A["Overall Vendor<br/>Risk Score"] --> B["Information Security<br/>(Weight: 35%)"]
-                            A --> C["Data Privacy<br/>(Weight: 25%)"]
-                            A --> D["Business Continuity<br/>(Weight: 20%)"]
-                            A --> E["Regulatory Compliance<br/>(Weight: 15%)"]
-                            A --> F["Financial Stability<br/>(Weight: 5%)"]
-                            
-                            style A fill:transparent,stroke:#8b5cf6,color:#d1d5db
-                            style B fill:transparent,stroke:#ef4444,color:#d1d5db
-                            style C fill:transparent,stroke:#f59e0b,color:#d1d5db
-                            style D fill:transparent,stroke:#3b82f6,color:#d1d5db
-                            style E fill:transparent,stroke:#10b981,color:#d1d5db
-                            style F fill:transparent,stroke:#6b7280,color:#d1d5db
-                        </div>
-                    </div>
-                </section>
-
-                <!-- TPRM Data Model -->
-                <section class="content-section" id="tprm-data-model">
-                    <h2>TPRM Data Model</h2>
-                    <p>
-                        TPRM extends the core IRM data model with vendor-specific tables. The central entity is 
-                        <code>core_company</code> (the standard ServiceNow company table), which is linked to 
-                        vendor engagements, assessments, and risk scores through a set of dedicated 
-                        <code>sn_vdr_risk_asmt_*</code> tables.
-                    </p>
-
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Table</th>
-                                    <th>Label</th>
-                                    <th>Purpose</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>core_company</code></td>
-                                    <td>Company</td>
-                                    <td>Base table for all third-party entities (vendors, suppliers, partners). Contains company name, industry, contact info.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>sn_vdr_risk_asmt_vendor_engagement</code></td>
-                                    <td>Vendor Engagement</td>
-                                    <td>Tracks individual engagements with a vendor. A single company can have multiple active engagements (e.g., different contracts/services).</td>
-                                </tr>
-                                <tr>
-                                    <td><code>sn_vdr_risk_asmt_vendor_risk_scoring_rule</code></td>
-                                    <td>Vendor Risk Scoring Rule</td>
-                                    <td>Defines the logic for calculating vendor risk scores — tier thresholds, component weights, and scoring criteria.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>sn_vdr_risk_asmt_component</code></td>
-                                    <td>Assessment Component</td>
-                                    <td>Configures the scoring dimensions (e.g., "Information Security", "Privacy") used in component-based risk scoring.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>sn_vdr_risk_asmt_component_criteria</code></td>
-                                    <td>Component Criteria</td>
-                                    <td>Defines the specific criteria within each scoring component (e.g., "Has SOC 2 Type II" within Information Security).</td>
-                                </tr>
-                                <tr>
-                                    <td><code>sn_grc_profile</code></td>
-                                    <td>GRC Profile / Entity</td>
-                                    <td>When a vendor is onboarded into IRM, a GRC profile/entity is created to link the vendor to risks, controls, and compliance activities.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="diagram-block">
-                        <div class="diagram-title">TPRM Entity Relationship</div>
-                        <div class="mermaid">
-                        erDiagram
-                            core_company ||--o{ sn_vdr_risk_asmt_vendor_engagement : "has engagements"
-                            core_company ||--o| sn_grc_profile : "maps to entity"
-                            sn_vdr_risk_asmt_vendor_engagement ||--o{ asmt_assessment_instance : "triggers assessments"
-                            sn_vdr_risk_asmt_vendor_engagement }o--|| sn_vdr_risk_asmt_vendor_risk_scoring_rule : "scored by"
-                            sn_vdr_risk_asmt_vendor_risk_scoring_rule ||--o{ sn_vdr_risk_asmt_component : "composed of"
-                            sn_vdr_risk_asmt_component ||--o{ sn_vdr_risk_asmt_component_criteria : "evaluated by"
-                            sn_grc_profile ||--o{ sn_risk_risk : "has risks"
-                            sn_grc_profile ||--o{ sn_compliance_control : "has controls"
-                        </div>
-                    </div>
-                </section>
-
-                <!-- Continuous Vendor Monitoring -->
-                <section class="content-section" id="continuous-vendor-monitoring">
-                    <h2>Continuous Vendor Monitoring</h2>
-                    <p>
-                        TPRM doesn't end after the initial assessment. Ongoing monitoring ensures that vendor risk 
-                        posture is continuously tracked and that changes trigger appropriate responses.
-                    </p>
-
-                    <h3>Monitoring Mechanisms</h3>
-                    <ul>
-                        <li><strong>Periodic Reassessments</strong> — Scheduled reassessments based on risk tier (Critical vendors annually, Low vendors every 3 years). The system automatically generates and sends assessment requests.</li>
-                        <li><strong>Risk Intelligence Feeds</strong> — Integration with external risk intelligence providers (e.g., BitSight, SecurityScorecard) to get real-time cybersecurity ratings. Score changes can automatically trigger reassessment workflows.</li>
-                        <li><strong>Event-Driven Triggers</strong> — Security incidents, regulatory changes, or M&A activity involving a vendor can trigger ad-hoc assessments outside the regular schedule.</li>
-                        <li><strong>Contract Renewal Gates</strong> — Before a vendor contract is renewed, the system can enforce a risk reassessment gate to ensure the vendor still meets your risk requirements.</li>
-                    </ul>
-
-                    <div class="info-card info-card--warning">
-                        <div class="info-card-title">Fourth-Party Risk</div>
-                        <p>
-                            A growing concern in TPRM is <strong>fourth-party risk</strong> — the risk introduced by 
-                            your vendors' vendors. For example, if your cloud provider depends on a specific DNS service 
-                            that goes down, your operations are affected even though you have no direct relationship with 
-                            that DNS provider. ServiceNow's CMDB dependency mapping and operational resilience capabilities 
-                            can help map these cascading dependencies.
-                        </p>
-                    </div>
-                </section>
-
-                <!-- Developer Patterns -->
-                <section class="content-section" id="developer-tprm">
-                    <h2>Developer Patterns for TPRM</h2>
-                    <p>
-                        As a developer working with TPRM, you'll commonly encounter these implementation patterns 
-                        and customization scenarios.
-                    </p>
-
-                    <h3>Common Developer Tasks</h3>
-                    <div class="data-table-wrapper">
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Task</th>
-                                    <th>Approach</th>
-                                    <th>Key Tables / APIs</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>Custom vendor onboarding workflow</td>
-                                    <td>Flow Designer with approval steps and conditional assessment triggers</td>
-                                    <td><code>core_company</code>, <code>sn_vdr_risk_asmt_vendor_engagement</code></td>
-                                </tr>
-                                <tr>
-                                    <td>Integrate external risk scores (BitSight, etc.)</td>
-                                    <td>IntegrationHub spoke or Scripted REST API to pull scores and update vendor records</td>
-                                    <td>Custom fields on <code>core_company</code>, Scripted REST API</td>
-                                </tr>
-                                <tr>
-                                    <td>Custom scoring rules</td>
-                                    <td>Configure scoring components and criteria; use Script Includes for complex weighted calculations</td>
-                                    <td><code>sn_vdr_risk_asmt_component</code>, <code>sn_vdr_risk_asmt_component_criteria</code></td>
-                                </tr>
-                                <tr>
-                                    <td>Automated reassessment scheduling</td>
-                                    <td>Scheduled Flow or Script that queries vendors by tier and last assessment date</td>
-                                    <td><code>sn_vdr_risk_asmt_vendor_engagement</code>, Flow Designer</td>
-                                </tr>
-                                <tr>
-                                    <td>Vendor portal (external-facing)</td>
-                                    <td>Service Portal pages for vendor self-service — complete assessments, upload documents, view status</td>
-                                    <td>Service Portal, Assessment API</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <h3>Code Pattern: Query Vendors by Risk Tier</h3>
-                    <div class="code-block">
-                        <div class="code-header">
-                            <span class="code-lang">JavaScript — Server-Side Script Include</span>
-                            <button class="code-copy" type="button" aria-label="Copy code to clipboard">Copy</button>
-                        </div>
-                        <div class="code-body">
-                            <pre><code class="language-javascript">// Script Include: VendorRiskUtils
-var VendorRiskUtils = Class.create();
-VendorRiskUtils.prototype = {
-    initialize: function() {},
-
-    getCriticalVendorsDueForReassessment: function() {
-        var oneYearAgo = new GlideDateTime();
-        oneYearAgo.addYearsUTC(-1);
-
-        var gr = new GlideRecord('sn_vdr_risk_asmt_vendor_engagement');
-        gr.addQuery('risk_tier', 'critical');
-        gr.addQuery('state', 'active');
-        gr.addQuery('last_assessment_date', '<=', oneYearAgo);
-        gr.query();
-
-        var vendors = [];
-        while (gr.next()) {
-            vendors.push({
-                engagementId: gr.getUniqueValue(),
-                vendorName: gr.vendor.getDisplayValue(),
-                lastAssessed: gr.getValue('last_assessment_date'),
-                riskScore: gr.getValue('risk_score')
-            });
-        }
-        return vendors;
-    },
-
-    type: 'VendorRiskUtils'
-};</code></pre>
-                        </div>
-                    </div>
-
-                    <div class="info-card info-card--tip">
-                        <div class="info-card-title">Best Practice</div>
-                        <p>
-                            When integrating external risk intelligence, use <strong>IntegrationHub</strong> spokes 
-                            rather than custom REST calls in Business Rules. IntegrationHub provides retry logic, 
-                            error handling, and audit trails out of the box, and it's significantly easier to 
-                            maintain across platform upgrades.
-                        </p>
-                    </div>
-                </section>
-
-                <nav class="page-nav">
-                    <a href="/irm/audit-regulatory" class="page-nav-link">
-                        <span class="page-nav-label">← Previous</span>
-                        <span class="page-nav-title">Audit & Regulatory Change</span>
-                    </a>
-                    <a href="/irm/operational-resilience" class="page-nav-link page-nav-link--next">
-                        <span class="page-nav-label">Next →</span>
-                        <span class="page-nav-title">Operational Resilience & BCM</span>
-                    </a>
-                </nav>
-            </div>
-        </div>
-    </main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<!-- Developer Patterns -->
+<section class="content-section" id="developer-tprm">
+<h2>For developers</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Important engagements whose last assessment is more than a year old</span></div><pre><code class="language-javascript">var gr = new GlideRecord('sn_vdr_risk_asmt_vendor_engagement');
+gr.addActiveQuery();
+gr.query();
+while (gr.next()) {
+    var last = new GlideRecord('sn_vdr_risk_asmt_assessment');
+    last.addQuery('engagement', gr.getUniqueValue());
+    last.addQuery('sys_created_on', '&gt;', gs.daysAgoStart(365));
+    last.setLimit(1);
+    last.query();
+    if (!last.hasNext())
+        gs.info(gr.getDisplayValue() + ' has not been assessed for a year');
+}</code></pre></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Extension point</th><th>Use it to</th></tr></thead><tbody><tr><td><code>sn_tprm_dd_generation_rule</code></td><td>Decide which questionnaires a request creates</td></tr>
+<tr><td><code>sn_vdr_risk_asmt_issue_generation_rule</code></td><td>Turn answers into issues</td></tr>
+<tr><td>Scoring rules and components</td><td>Add your own signal to a score</td></tr>
+<tr><td>Portal pages</td><td>Change what suppliers see. They sign in as external contacts, <code>vm_vdr_contact</code>, so check every access rule as one of them</td></tr></tbody></table></div>
+<p>Suppliers are outside users on your instance. Test with a real external account, and never show them a table through a shortcut.</p>
+</section>

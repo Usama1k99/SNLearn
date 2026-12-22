@@ -1,289 +1,105 @@
-<%- include('../../partials/head', { title: 'Reclamation & Remediation — SAM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'sam' }) %>
+<!-- 1. Remediation Options -->
+<section class="content-section" id="remediation-options">
+<h2>When you are short</h2>
+<p>Each shortfall comes with options in <code>samp_remediation_option</code>. Read all of them before you buy anything.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Option</th><th>Choose it when</th><th>Costs</th></tr></thead><tbody><tr><td>Remove unlicensed installs</td><td>Nobody needs them</td><td>Time</td></tr>
+<tr><td>Remove unallocated installs</td><td>People installed it without asking, and others are waiting for a right</td><td>Some conversations</td></tr>
+<tr><td>Create allocations</td><td>Rights exist and have not been given to anyone</td><td>Nothing</td></tr>
+<tr><td>Purchase rights</td><td>The use is real</td><td>Money</td></tr></tbody></table></div>
+<p>Before any of them, check that the shortfall is real. Three causes turn up again and again: the entitlement was never entered, it points at another software model, or the server’s core count is wrong. Fixing data is cheaper than buying licences.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'sam', moduleLabel: 'SAM', activePage: typeof activePage !== 'undefined' ? activePage : '' }) %>
-            
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#remediation-options" class="toc-link">Remediation Options</a>
-                    <a href="#reclamation-engine" class="toc-link">Reclamation Rules & Metering</a>
-                    <a href="#candidate-lifecycle" class="toc-link">Candidate Lifecycle Workflow</a>
-                    <a href="#spoke-automation" class="toc-link">Zero-Touch Client Uninstallation</a>
-                    <a href="#saas-optimization" class="toc-link">SaaS Spend Optimization</a>
-                    <a href="#tier-downgrades" class="toc-link">Tier Downgrades & Redundancies</a>
-                </nav>
-            </div>
-        </aside>
+<!-- 2. Reclamation Engine -->
+<section class="content-section" id="reclamation-engine">
+<h2>Finding what nobody uses</h2>
+<p>Two things are needed: knowing when software was last used, and a rule that says how long is too long.</p>
+<h3>Usage</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Source</th><th>Tells you</th></tr></thead><tbody><tr><td>Agent Client Collector</td><td>When a program last ran, and for how long</td></tr>
+<tr><td>Microsoft Configuration Manager, through its Service Graph connector</td><td>Last use and total time, by month</td></tr>
+<tr><td>Jamf</td><td>The same for Macs</td></tr>
+<tr><td>SaaS integrations</td><td>Last activity in the cloud</td></tr></tbody></table></div>
+<p>It is stored on the install (<code>last_used</code>) and by month in <code>samp_sw_usage</code>. Only products that have a reclamation rule are metered, so <strong>write the rule first and wait</strong>. A rule created today can say something useful in two or three months.</p>
+<h3>Rules</h3>
+<p>A rule in <code>samp_sw_reclamation_rule</code> names a product and a limit: not used in 90 days, or used for less than two hours a month. It also says whether the person is told, and whether a manager has to agree. A filter can leave out servers, or a department with seasonal work.</p>
+<p>A rule for a <strong>suite</strong> covers its parts. If somebody uses only Outlook, the suite is in use.</p>
+</section>
 
-        <div class="irm-content">
-            
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a><span class="breadcrumb-sep">›</span><a href="/sam">SAM</a><span class="breadcrumb-sep">›</span><span>Remediation</span>
-                </div>
-                <h1 class="content-title">Reclamation, Remediation & <span class="gradient-text">Spend Optimization</span></h1>
-                <p class="content-subtitle">
-                    Closing the loop. Once reconciliation identifies deficits or surpluses, SAM Pro triggers automated workflows to remediate audit exposure and harvest millions in wasted software expenditure.
-                </p>
-            </div>
+<!-- 3. Candidate Lifecycle -->
+<section class="content-section" id="candidate-lifecycle">
+<h2>From candidate to removed</h2>
+<p>The job <code>SAM - Identify new reclamation candidates</code> compares usage with rules and creates <code>samp_sw_reclamation_candidate</code> records. Shortfalls create them too.</p>
+<div class="diagram-block"><div class="diagram-title">One removal</div><div class="mermaid">
+sequenceDiagram
+  participant S as SAM
+  participant U as Person
+  participant D as Software distribution
+  S-&gt;&gt;S: Not used for 90 days, so create a candidate
+  S-&gt;&gt;U: Do you still need this?
+  alt They need it
+    U--&gt;&gt;S: Yes, for the year-end report
+    S-&gt;&gt;S: Closed Skipped
+  else They do not, or do not answer
+    U--&gt;&gt;S: No
+    S-&gt;&gt;D: Uninstall
+    D--&gt;&gt;S: Done
+    S-&gt;&gt;S: Take back the allocation
+    S-&gt;&gt;S: Closed Complete
+  end
+</div></div>
+<p>People are asked only about software they have rarely used, or that was not given to them. <strong>Unlicensed and restricted software is removed without asking</strong>, and they are told. Say so in your software policy before the first one disappears.</p>
+</section>
 
-            <!-- 1. Remediation Options -->
-            <section class="content-section" id="remediation-options">
-                <h2>Remediation Options for License Shortfalls</h2>
-                <p>
-                    When reconciliation completes and reveals a non-compliant position on a Software Model Result (<code>samp_software_model_result</code>) or License Metric Result (<code>samp_license_metric_result</code>), SAM Pro automatically generates structured records in the <strong>Remediation Options (<code>samp_remediation_option</code>)</strong> table linked directly to that result. Rather than leaving asset managers to guess how to resolve a deficit, SAM evaluates the cost-effectiveness of three distinct strategies:
-                </p>
+<!-- 4. Spoke Automation -->
+<section class="content-section" id="spoke-automation">
+<h2>Doing the uninstall</h2>
+<p>SAM decides and another tool removes. Client Software Distribution connects the two, and since Zurich the whole process can run as a flow in Workflow Studio, with better handling of failures.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Devices</th><th>Tool</th><th>You need</th></tr></thead><tbody><tr><td>Windows, managed on site</td><td>Microsoft Configuration Manager</td><td>An uninstall program for the application</td></tr>
+<tr><td>Windows, managed in the cloud</td><td>Intune</td><td>The application assigned as Uninstall to a group</td></tr>
+<tr><td>Macs</td><td>Jamf</td><td>A policy that removes it</td></tr>
+<tr><td>Anything else</td><td>A task for the service desk</td><td>A person</td></tr></tbody></table></div>
+<p>Start with one product, on twenty devices, with people who know it is a test. Uninstall commands that work in the lab fail in many small ways elsewhere.</p>
+</section>
 
-                <div class="grid-2">
-                    <div class="card-basic">
-                        <h4 style="color: #3b82f6;">1. Purchase Rights</h4>
-                        <p>
-                            If all discovered installations represent legitimate business requirements, SAM Pro calculates the exact quantity of license rights needed to reach zero deficit. With a single click, it initiates a Purchase Order request in ServiceNow Procurement (or via IntegrationHub to SAP/Coupa) with vendor part numbers and estimated costs pre-filled.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4 style="color: #ef4444;">2. Remove Unlicensed Installs</h4>
-                        <p>
-                            If rogue employees installed unauthorized commercial software (e.g. Adobe Creative Cloud or Microsoft Project) without purchasing approvals, purchasing additional licenses is wasteful. SAM creates uninstallation tasks to remove the software from unauthorized machines, immediately restoring compliance.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4 style="color: #10b981;">3. Create Allocations</h4>
-                        <p>
-                            In cases where an organization owns unallocated pool entitlements but users installed software without being assigned a license, SAM Pro generates batch allocation actions to associate unassigned licenses with the active installations, resolving the compliance flag with zero financial spend.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4 style="color: #f59e0b;">4. Remove Unallocated</h4>
-                        <p>
-                            Allows IT to target any software installation that lacks an explicit entitlement allocation for automated removal, enforcing strict enterprise software governance across all endpoints.
-                        </p>
-                    </div>
-                </div>
-            </section>
+<!-- 5. SaaS Optimization -->
+<section class="content-section" id="saas-optimization">
+<h2>Subscriptions</h2>
+<p>Subscriptions are easier to take back than installs. Nothing has to be removed from a computer, and the saving comes at the next renewal.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>What to look for</th><th>How SAM knows</th><th>What to do</th></tr></thead><tbody><tr><td>People who never sign in</td><td>Last activity from the integration</td><td>Ask, then remove the licence</td></tr>
+<tr><td>People who left</td><td>The user is inactive</td><td>Remove at once, and fix the offboarding process</td></tr>
+<tr><td>Two plans that overlap</td><td>The same person has both</td><td>Remove the smaller one</td></tr>
+<tr><td>A plan that is larger than needed</td><td>Activity in single features</td><td>Move to a smaller plan</td></tr>
+<tr><td>Licences assigned to nobody</td><td>Assigned is lower than purchased</td><td>Buy fewer next time</td></tr></tbody></table></div>
+<p>For Microsoft 365, SAM can take the licence away itself, whether it was assigned directly or through a group. That needs the Entra ID spoke, and permission to change licences and group members. Give those permissions deliberately.</p>
+</section>
 
-            <!-- 2. Reclamation Engine -->
-            <section class="content-section" id="reclamation-engine">
-                <h2>The Software Reclamation Engine & Usage Metering</h2>
-                <p>
-                    Software Reclamation is the core driver of SAM ROI. It operates on a simple principle: <strong>Do not buy new software licenses when existing licenses are sitting completely unused on employee computers.</strong>
-                </p>
+<!-- 6. Tier Downgrades -->
+<section class="content-section" id="tier-downgrades">
+<h2>Paying twice for the same thing</h2>
+<p>Large companies often own three PDF editors and two meeting tools, each bought by somebody with a good reason. SAM groups products by category, so you can see them next to each other.</p>
+<p>Work through one category at a time:</p>
+<ol><li>How many people use each product, really?</li><li>When does each contract end?</li><li>What does the largest one do that the others cannot? Ask the people who say they need it.</li><li>Choose one, set a date, and help people move.</li></ol>
+<p>The saving is not only the licence. It is one product fewer to patch, support and assess for risk.</p>
+</section>
 
-                <div class="accordion">
-                    <div class="accordion-item open">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Usage Metering Telemetry Ingestion</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    SAM Pro ingests endpoint process telemetry from multiple enterprise client management tools:
-                                </p>
-                                <ul>
-                                    <li><strong>Microsoft SCCM / MECM:</strong> Software Metering rules capture executable process launch times, active runtime hours, and last used timestamps.</li>
-                                    <li><strong>Jamf Pro:</strong> Application usage logs tracking macOS binary launches.</li>
-                                    <li><strong>Agent Client Collector (ACC-V):</strong> Continuous, real-time process monitoring for Windows, macOS, and Linux endpoints.</li>
-                                </ul>
-                                <p>
-                                    This data populates the <code>last_used</code> field on <code>cmdb_sam_sw_install</code> and rolls up into monthly usage summary tables (<code>samp_sw_usage_summary</code>).
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+<!-- Page Navigation Footer -->
 
-                    <div class="accordion-item">
-                        <button class="accordion-trigger">
-                            <span class="accordion-trigger-text">Reclamation Rules (samp_sw_reclamation_rule)</span>
-                            <span class="accordion-icon">▾</span>
-                        </button>
-                        <div class="accordion-body">
-                            <div class="accordion-content">
-                                <p>
-                                    Asset managers configure rules defining what constitutes "unused" software:
-                                </p>
-                                <ul>
-                                    <li><strong>Inactivity Threshold (Days Unused):</strong> The number of continuous days without a process launch (commonly 60 or 90 days).</li>
-                                    <li><strong>Minimum Cumulative Hours:</strong> Ensures an application opened for 30 seconds once in three months is not falsely marked "active".</li>
-                                    <li><strong>Exclusion Lists:</strong> Allows exemption of critical servers, VIP executive laptops, or test lab machines from automated harvesting.</li>
-                                </ul>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </section>
+<section class="content-section" id="candidate-states">
+<h2>Removal candidate states</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>Who acts</th></tr></thead><tbody><tr><td>Attention Required</td><td>You. Something is missing, such as an uninstall string or a user</td></tr>
+<tr><td>Ready</td><td>You. Start the reclamation</td></tr>
+<tr><td>Awaiting User</td><td>The user has been asked whether they still need it</td></tr>
+<tr><td>Awaiting Approval</td><td>A manager or owner decides</td></tr>
+<tr><td>Awaiting Revocation</td><td>The uninstall or licence removal is running</td></tr>
+<tr><td>Closed Complete</td><td>It is gone and the right is free</td></tr>
+<tr><td>Closed Skipped</td><td>Kept, with a reason</td></tr>
+<tr><td>Justification</td><td>Where it comes from</td></tr>
+<tr><td>Low Usage</td><td>A reclamation rule matched</td></tr>
+<tr><td>Unallocated</td><td>Installed without an allocation</td></tr>
+<tr><td>Unlicensed</td><td>No right covers it</td></tr>
+<tr><td>Restricted Software</td><td>It should not be there at all</td></tr></tbody></table></div>
+</section>
 
-            <!-- 3. Candidate Lifecycle -->
-            <section class="content-section" id="candidate-lifecycle">
-                <h2>Reclamation Candidate Lifecycle & Sequence Flow</h2>
-                <p>
-                    When the scheduled background job (<code>SAM - Create Reclamation Candidates</code>) runs, it flags software installations meeting reclamation rule thresholds and generates records in <code>samp_sw_reclamation_candidate</code>.
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">End-to-End Automated Reclamation Workflow</div>
-                    <div class="mermaid">
-                    sequenceDiagram
-                        autonumber
-                        participant Engine as SAM Engine
-                        participant Candidate as Reclamation Candidate
-                        participant User as Target Employee
-                        participant Manager as Line Manager
-                        participant Flow as Flow Designer
-                        participant Client as SCCM / Jamf / Intune
-                        participant Pool as Entitlement Pool
-
-                        Engine->>Candidate: Inactivity > 90 Days Detected (Create Candidate)
-                        Candidate->>User: Sends Virtual Agent / Teams Prompt: "Do you still need this?"
-                        alt User Responds "Yes" with Business Justification
-                            User-->>Candidate: Clicks "Keep Software" + Justification
-                            Candidate->>Candidate: State = Closed Skipped (User Retained)
-                        else User Responds "No" or Response Times Out (5 Days)
-                            User-->>Candidate: Clicks "Do Not Need" OR No Response
-                            Candidate->>Manager: Sends Approval Request
-                            Manager-->>Candidate: Manager Approves Removal
-                            Candidate->>Candidate: State = Approved for Removal
-                            Candidate->>Flow: Triggers Client Uninstall Subflow
-                            Flow->>Client: Dispatches Silent Uninstall Command
-                            Client-->>Flow: Package Removed Successfully
-                            Flow->>Pool: Revokes alm_entitlement_user Allocation
-                            Pool->>Pool: Right Returned to Active Pool (+1 Available)
-                            Candidate->>Candidate: State = Closed Complete (Savings Captured)
-                        end
-                    </div>
-                </div>
-
-                <div class="info-card info-card--important" style="margin-top: 20px;">
-                    <div class="info-card-title">Employee-Friendly Governance</div>
-                    <p>
-                        A major reason manual software harvesting programs fail is employee friction. SAM Pro eliminates friction by giving users a 5-day grace period to respond via <strong>Microsoft Teams</strong>, <strong>Slack</strong>, or <strong>ServiceNow Virtual Agent</strong>. If an engineer genuinely requires the software for occasional quarterly work, clicking "Keep Software" immediately halts the uninstallation.
-                    </p>
-                </div>
-            </section>
-
-            <!-- 4. Spoke Automation -->
-            <section class="content-section" id="spoke-automation">
-                <h2>Zero-Touch Client Uninstallation via IntegrationHub</h2>
-                <p>
-                    In legacy environments, reclaiming software required filing a helpdesk ticket for a desktop technician to manually visit a machine. SAM Pro automates this entirely using <strong>IntegrationHub Client Spokes</strong>:
-                </p>
-
-                <div class="grid-2">
-                    <div class="info-card">
-                        <div class="info-card-title">SCCM / MECM Spoke</div>
-                        <p>
-                            Flow Designer dispatches a PowerShell or WMI command to the Microsoft Endpoint Configuration Manager server. SCCM executes the silent uninstallation command string stored on the software model (e.g. <code>MsiExec.exe /X{GUID} /qn</code>).
-                        </p>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">Jamf Pro Spoke</div>
-                        <p>
-                            For macOS devices, the Jamf spoke executes a removal policy or shell script targeting the application bundle inside <code>/Applications/</code>, verifying removal through Jamf inventory check-in.
-                        </p>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">Microsoft Intune Spoke</div>
-                        <p>
-                            Removes the targeted user or device from the Microsoft Intune application deployment security group in Azure AD / Entra ID, causing the Intune management agent to silently uninstall the app on next sync.
-                        </p>
-                    </div>
-                    <div class="info-card">
-                        <div class="info-card-title">Tanium Spoke</div>
-                        <p>
-                            Triggers a Tanium package deployment to instantly terminate running processes and execute silent removal scripts across distributed corporate networks.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- 5. SaaS Optimization -->
-            <section class="content-section" id="saas-optimization">
-                <h2>SaaS License Management & Cloud Spend Harvesting</h2>
-                <p>
-                    Enterprises are spending more on cloud subscriptions than on-premises software. SAM Pro features direct REST API connectors into major enterprise SaaS providers (Microsoft 365, Salesforce, Adobe Creative Cloud, Zoom, Google Workspace, Box, DocuSign, Slack, Workday).
-                </p>
-
-                <div class="data-table-wrapper">
-                    <table class="data-table">
-                        <thead>
-                            <tr>
-                                <th>SaaS Optimization Strategy</th>
-                                <th>Detection Mechanism</th>
-                                <th>Automated Remediation Action</th>
-                                <th>Typical ROI</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>Inactive Cloud Users</strong></td>
-                                <td>Direct API query verifies <code>last_login_date > 90 days</code> across cloud provider logs.</td>
-                                <td>Revoke subscription seat; return to unassigned cloud pool for new hires.</td>
-                                <td>$15 to $150 per user / month</td>
-                            </tr>
-                            <tr>
-                                <td><strong>Duplicate Cloud Accounts</strong></td>
-                                <td>Matches corporate email aliases and personal domains assigned duplicate seats in Zoom or Salesforce.</td>
-                                <td>Merge user profiles or decommission redundant paid seats.</td>
-                                <td>$240 to $1,800 per user / year</td>
-                            </tr>
-                            <tr>
-                                <td><strong>License Tier Downgrade</strong></td>
-                                <td>Granular telemetry checks if M365 E5 subscribers use advanced security/analytics tools.</td>
-                                <td>Downgrade employee from M365 E5 ($57/mo) to E3 ($36/mo).</td>
-                                <td><strong>$252 per user / year</strong></td>
-                            </tr>
-                            <tr>
-                                <td><strong>Unassigned Cloud Subscriptions</strong></td>
-                                <td>Compares purchased tenant seats against currently active cloud assignments.</td>
-                                <td>Alerts procurement team to reduce commit counts during contract renewal.</td>
-                                <td>Direct annual contract reduction</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-            <!-- 6. Tier Downgrades -->
-            <section class="content-section" id="tier-downgrades">
-                <h2>Application Overlap & Redundant Software Rationalization</h2>
-                <p>
-                    Beyond individual seat harvesting, SAM Pro includes <strong>Application Overlap Analytics</strong>. In large corporations, multiple business units independently procure software that performs the exact same function:
-                </p>
-
-                <div class="grid-2">
-                    <div class="card-basic">
-                        <h4>PDF Editor Rationalization</h4>
-                        <p>
-                            Discovery frequently uncovers Adobe Acrobat Pro DC, Nitro PDF, Foxit PDF Editor, and PDF-XChange all running across different departments. SAM identifies functional overlap, allowing leadership to standardize on a single enterprise agreement with bulk volume discounting.
-                        </p>
-                    </div>
-                    <div class="card-basic">
-                        <h4>Web Conferencing Consolidation</h4>
-                        <p>
-                            Organizations paying for enterprise Microsoft 365 E5 (which includes Microsoft Teams) often simultaneously pay for enterprise Zoom and Cisco WebEx subscriptions. SAM quantifies the annual cost of duplicate video conferencing tools to justify consolidation.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/sam/reconciliation" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Reconciliation Engine</span>
-                </a>
-                <a href="/sam/developer-patterns" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Developer Patterns &amp; APIs</span>
-                </a>
-            </nav>
-    
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<section class="content-section" id="saving-real">
+<h2>Making a saving real</h2>
+<p>A reclaimed licence saves nothing until the next bill is smaller. For each publisher, note the renewal date, keep a running count of rights freed, and hand it to whoever negotiates <strong>before</strong> the notice period ends. Report money not renewed, not “potential savings”.</p>
+</section>

@@ -1,427 +1,169 @@
-<%- include('../../partials/head', { title: 'Incident & Major Incident Management — ITSM | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'itsm' }) %>
+<!-- Section 1: Core Mission -->
+<section class="content-section" id="incident-mission">
+<h2>What incident management is for</h2>
+<p>The goal is to restore service quickly. It is not to find out why it failed. If a restart gets people working, restart it, and write down that you did.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Record</th><th>The question it answers</th><th>Example</th></tr></thead><tbody><tr><td>Incident</td><td>How do we get this person working?</td><td>“I cannot connect to the VPN.”</td></tr>
+<tr><td>Problem</td><td>Why does it fail, and how do we stop it?</td><td>The gateway leaks memory in firmware 4.2</td></tr>
+<tr><td>Request</td><td>What would you like?</td><td>“I need a second monitor.”</td></tr></tbody></table></div>
+<p>A useful test for the last one: if it worked yesterday, it is an incident. If it never existed, it is a request. Catalog items for common requests keep them out of the incident queue, and that alone can make your restore-time figures honest.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'itsm', moduleLabel: 'ITSM', activePage: typeof activePage !== 'undefined' ? activePage : 'incident-management' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#incident-mission" class="toc-link">Core Mission & ITIL Alignment</a>
-                    <a href="#state-lifecycle" class="toc-link">State Model & On-Hold Logic</a>
-                    <a href="#priority-matrix" class="toc-link">Priority Engine & VIP Escalation</a>
-                    <a href="#major-incident-mgmt" class="toc-link">Major Incident Management (MIM)</a>
-                    <a href="#incident-tasks" class="toc-link">Incident Tasks & Child Incidents</a>
-                    <a href="#on-call-escalation" class="toc-link">On-Call Rosters & Paging</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: State Model & On-Hold Logic -->
+<section class="content-section" id="state-lifecycle">
+<h2>States</h2>
+<div class="diagram-block"><div class="diagram-title">Incident states</div><div class="mermaid">
+stateDiagram-v2
+  direction LR
+  state "In Progress" as InProgress
+  state "On Hold" as OnHold
+  [*] --&gt; New
+  New --&gt; InProgress: assigned
+  InProgress --&gt; OnHold: waiting for someone
+  OnHold --&gt; InProgress: they replied
+  InProgress --&gt; Resolved: service is back
+  Resolved --&gt; InProgress: caller disagrees
+  Resolved --&gt; Closed: after some days
+  New --&gt; Canceled
+  InProgress --&gt; Canceled
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>State</th><th>Value</th><th>What is going on</th></tr></thead><tbody><tr><td>New</td><td>1</td><td>Logged and not picked up. The response clock is running</td></tr>
+<tr><td>In Progress</td><td>2</td><td>Somebody is working on it</td></tr>
+<tr><td>On Hold</td><td>3</td><td>Somebody else has to do something first. A reason is required</td></tr>
+<tr><td>Resolved</td><td>6</td><td>Service is back. Resolution code and notes are required</td></tr>
+<tr><td>Closed</td><td>7</td><td>Finished and read-only</td></tr>
+<tr><td>Canceled</td><td>8</td><td>A duplicate, or not an incident at all</td></tr></tbody></table></div>
+<p>There is no 4 or 5 in a new instance. Very old instances used 3, 4 and 5 for Awaiting Problem, Awaiting User Info and Awaiting Evidence. Write scripts with the constants in <code>IncidentState</code>, and you will never have to remember.</p>
+<h3>On hold</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Reason</th><th>Value</th><th>Usually pauses the resolution SLA?</th></tr></thead><tbody><tr><td>Awaiting Caller</td><td>1</td><td>Yes. Additional comments become mandatory, so the caller is actually asked</td></tr>
+<tr><td>Awaiting Problem</td><td>3</td><td>Your choice. Many teams say no, because the user is still stuck</td></tr>
+<tr><td>Awaiting Vendor</td><td>4</td><td>Your choice, depending on the contract</td></tr>
+<tr><td>Awaiting Change</td><td>5</td><td>Your choice</td></tr></tbody></table></div>
+<p>The pause is not built in. It happens only if the SLA definition’s pause condition says so. When the caller replies, the incident returns to In Progress by itself.</p>
+<h3>Resolved, then closed</h3>
+<p>Resolving asks the caller to check. Closing is what happens if they agree or say nothing.</p>
+<ul><li>The scheduled job <strong>Autoclose Incidents</strong> closes them. The number of days is in <code>glide.ui.autoclose.time</code>, and 0 turns it off.</li><li><code>com.snc.incident.autoclose.basedon.resolved_at</code> decides whether the days count from the resolution or from the last update. Counting from the last update means that any comment restarts the clock.</li><li>A <strong>major incident</strong> is never closed automatically.</li><li>Reopening sets it back to In Progress and adds one to <code>reopen_count</code>. A closed incident cannot be reopened. Replying to the email with “Please reopen” creates a new one.</li></ul>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/itsm">ITSM</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Incident & Major Incident (MIM)</span>
-                </div>
-                <h1 class="content-title">Incident & <span class="gradient-text">Major Incident (MIM)</span></h1>
-                <p class="content-subtitle">
-                    Deep-dive into rapid IT service restoration, the comprehensive incident state model, 
-                    Data Lookup priority calculations, Major Incident Workbenches, child incident propagation, and on-call escalation.
-                </p>
-            </div>
+<!-- Section 3: Priority Matrix -->
+<section class="content-section" id="priority-matrix">
+<h2>Priority</h2>
+<p>Nobody should type a priority. You choose how many people are affected (<strong>impact</strong>) and how long it can wait (<strong>urgency</strong>), and a lookup rule does the rest. The rules are rows in <code>dl_u_priority</code>, under <strong>System Policy &gt; Rules &gt; Priority Lookup Rules</strong>.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Impact</th><th>Urgency 1, High</th><th>Urgency 2, Medium</th><th>Urgency 3, Low</th></tr></thead><tbody><tr><td><strong>1, High</strong></td><td>1, Critical</td><td>2, High</td><td>3, Moderate</td></tr>
+<tr><td><strong>2, Medium</strong></td><td>2, High</td><td>3, Moderate</td><td>4, Low</td></tr>
+<tr><td><strong>3, Low</strong></td><td>3, Moderate</td><td>4, Low</td><td>5, Planning</td></tr></tbody></table></div>
+<p>Agents choose correctly when the words are concrete. Write your own definitions and put them on the form:</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>High</th><th>Medium</th><th>Low</th></tr></thead><tbody><tr><td>Impact</td><td>A whole site or a customer-facing service</td><td>A team</td><td>One person</td></tr>
+<tr><td>Urgency</td><td>Work has stopped</td><td>Work is slower, or there is a workaround</td><td>It can wait until next week</td></tr></tbody></table></div>
+<h3>VIP callers</h3>
+<p>A user with <code>sys_user.vip</code> set shows an icon beside their name. <strong>Nothing else happens.</strong> If you want VIPs to be handled faster, that is a rule you add, and it should say so openly: raise urgency by one, or route to a named team. Hidden rules make the queue impossible to explain.</p>
+</section>
 
-            <!-- Section 1: Core Mission -->
-            <section class="content-section" id="incident-mission">
-                <h2>Core Mission & ITIL Alignment</h2>
-                <p>
-                    According to ITIL v4, the primary objective of <strong>Incident Management</strong> is to 
-                    <em>"restore normal service operation as quickly as possible and minimize the adverse impact on business operations, 
-                    thereby ensuring that the best possible levels of service quality and availability are maintained."</em>
-                </p>
-                <p>
-                    Unlike Problem Management (which seeks permanent root causes) or Change Management (which controls modifications), 
-                    Incident Management is strictly focused on <strong>speed of restoration</strong> — whether through workarounds, 
-                    configuration rollbacks, service failovers, or temporary patches.
-                </p>
+<section class="content-section" id="assignment">
+<h2>Getting it to the right team</h2>
+<p>Several mechanisms can fill in the assignment group. Know which one you use, because running two at once causes confusion.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Mechanism</th><th>Where</th><th>Good for</th></tr></thead><tbody><tr><td>CI or service support group</td><td><code>cmdb_ci.support_group</code></td><td>Mature CMDBs. Ownership is kept in one place</td></tr>
+<tr><td>Assignment rule</td><td><code>sysrule_assignment</code></td><td>Simple conditions such as category</td></tr>
+<tr><td>Data lookup</td><td>A table extending <code>dl_matcher</code></td><td>Many combinations that a team maintains itself</td></tr>
+<tr><td>Predictive Intelligence</td><td>A trained model</td><td>High volume with free-text descriptions</td></tr>
+<tr><td>Advanced Work Assignment</td><td><code>awa_queue</code></td><td>Pushing work to a person, not only a group</td></tr></tbody></table></div>
+<p>Assignment rules only run while the group is empty, so they never overwrite a choice somebody has made.</p>
+</section>
 
-                <div class="info-card info-card--important">
-                    <div class="info-card-title">Key Distinction: Incident vs. Problem vs. Request</div>
-                    <p>
-                        <strong>Incident:</strong> Something is broken or degraded (e.g., <em>"I cannot connect to the corporate VPN"</em>).<br>
-                        <strong>Problem:</strong> Why did it break, and how do we prevent it forever? (e.g., <em>"VPN Gateway memory leak in firmware v4.2"</em>).<br>
-                        <strong>Request:</strong> Standard need for access or hardware (e.g., <em>"I need a new laptop monitor"</em>).
-                    </p>
-                </div>
-            </section>
+<section class="content-section" id="good-records">
+<h2>What a good incident record looks like</h2>
+<ol><li>The short description says what is broken and for whom: “Payroll will not open for Finance in Leeds”.</li><li>The configuration item or service is filled in. Without it there is no impact analysis and no trend.</li><li>Work notes explain what was tried. The next person should not have to ask.</li><li>Comments are written for the caller, in plain language.</li><li>The resolution notes say what fixed it, so the record can become an article.</li><li><code>caused_by</code> is set if a change broke it, and <code>problem_id</code> if it has happened before.</li></ol>
+</section>
 
-            <!-- Section 2: State Model & On-Hold Logic -->
-            <section class="content-section" id="state-lifecycle">
-                <h2>State Model & On-Hold Logic</h2>
-                <p>
-                    The lifecycle of an incident record (<code>incident</code>) is governed by strict state transitions 
-                    managed via integer choice values on the <code>state</code> field:
-                </p>
+<!-- Section 4: Major Incident Management -->
+<section class="content-section" id="major-incident-mgmt">
+<h2>Major incidents</h2>
+<p>A major incident is an ordinary incident that needs an extraordinary response. It stays in the <code>incident</code> table, and <code>major_incident_state</code> shows where it is.</p>
+<div class="diagram-block"><div class="diagram-title">Candidate to review</div><div class="mermaid">
+graph LR
+  I["Incident"] --&gt;|"trigger rule, or an agent"| P["Proposed"]
+  P --&gt;|manager agrees| A["Accepted"]
+  P --&gt;|manager disagrees| R["Rejected"]
+  A --&gt; W["Work in the&lt;br/&gt;major incident workbench"]
+  W --&gt; S["Resolved"] --&gt; V["Post incident&lt;br/&gt;report"] --&gt; C["Closed by hand"]
+  class A,W key
+</div></div>
+<p>A trigger rule looks only at active incidents that have no parent and have not already been proposed or accepted. That way one outage does not create fifty candidates.</p>
+<h3>The workbench</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Tab</th><th>For whom</th><th>What happens there</th></tr></thead><tbody><tr><td>Summary</td><td>Everyone</td><td>Impact, affected services, a running timer</td></tr>
+<tr><td>Communicate</td><td>Communications manager</td><td>Plans and tasks: who is told what, and how often</td></tr>
+<tr><td>Collaborate</td><td>Resolver groups</td><td>Conference calls, incident tasks, who has joined</td></tr>
+<tr><td>Post Incident Report</td><td>Major incident manager</td><td>Overview, findings, resolution, timeline, related problems and changes</td></tr></tbody></table></div>
+<p>The report can be edited only once the incident is Resolved. <strong>Regenerate Timeline</strong> collects the activity for you, so the review can be about decisions and not about copying times.</p>
+<h3>Who needs to know, and how often</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Audience</th><th>They want</th><th>A sensible rhythm</th></tr></thead><tbody><tr><td>People affected</td><td>Is it down? What can I do instead?</td><td>At the start, when something changes, at the end</td></tr>
+<tr><td>Senior managers</td><td>What does it cost us, and when will it be over?</td><td>Every 30 minutes, even if nothing changed</td></tr>
+<tr><td>Resolver groups</td><td>What has been tried?</td><td>All the time, in one channel</td></tr></tbody></table></div>
+<p>Say when the next update will come, and keep to it. That stops more phone calls than any amount of detail.</p>
+<div class="info-card info-card--tip"><div class="info-card-title">Split two jobs</div><p>The person who runs the technical work should not also write to the directors. The communication plan exists so that somebody else can.</p></div>
+</section>
 
-                <div class="diagram-block">
-                    <div class="diagram-title">ServiceNow Incident State Model Lifecycle</div>
-                    <div class="mermaid">
-                    stateDiagram-v2
-                        [*] --> New : Ticket Created
-                        New --> InProgress : Agent Assigns / Starts Work
-                        InProgress --> OnHold : Blocker Encountered
-                        OnHold --> InProgress : Blocker Resolved
-                        InProgress --> Resolved : Fix / Workaround Applied
-                        Resolved --> InProgress : Caller Reopens Ticket
-                        Resolved --> Closed : Auto-Close Job (5-7 Days)
-                        New --> Canceled : Duplicate / Invalid
-                        InProgress --> Canceled : Duplicate / Invalid
-                        Closed --> [*]
-                        Canceled --> [*]
-                    </div>
-                </div>
+<section class="content-section" id="mim-tables">
+<h2>Major incident tables and rules</h2>
+<p>A major incident is still a row in <code>incident</code>. What changes is the <code>major_incident_state</code> field, and the communication records attached to it.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Value</th><th>Meaning</th></tr></thead><tbody><tr><td>proposed</td><td>A candidate. Somebody or a trigger rule thinks it is major</td></tr>
+<tr><td>accepted</td><td>A major incident manager has taken it on</td></tr>
+<tr><td>rejected</td><td>Looked at and turned down</td></tr>
+<tr><td>canceled</td><td>Was major, then demoted</td></tr></tbody></table></div>
+<p>Trigger rules live in <code>major_incident_trigger_rule</code>. They are evaluated when an incident is created or updated, lowest order first. A rule can propose a candidate or promote it straight away. The rules that ship with the product are <strong>inactive</strong> until you turn them on, and changing them needs the <code>sn_mim_admin</code> role.</p>
+<div class="diagram-block"><div class="diagram-title">Records around one major incident</div><div class="mermaid">
+graph LR
+    A["incident&lt;br/&gt;(parent, major_incident_state = accepted)"] --&gt; B["incident&lt;br/&gt;(children, parent_incident)"]
+    A --&gt; C["incident_alert&lt;br/&gt;(communication plan)"]
+    C --&gt; D["incident_alert_task&lt;br/&gt;(one message or call)"]
+    D --&gt; E["comm_channel&lt;br/&gt;(email, SMS, conference)"]
+    A --&gt; F["task_outage"] --&gt; G["cmdb_ci_outage"]
+    A --&gt; H["problem&lt;br/&gt;(problem_id)"]
+    class A key
+</div></div>
+<div class="info-card info-card--warning"><div class="info-card-title">Do not close children by hand</div><p>Resolving the parent resolves its open children. Closing them early sends callers a “fixed” message while the outage is still running.</p></div>
+</section>
 
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-states">Incident States Table</button>
-                        <button class="tab-btn" data-tab="tab-on-hold">On-Hold Reasons & SLA Pausing</button>
-                        <button class="tab-btn" data-tab="tab-resolution">Resolution & Auto-Close</button>
-                    </div>
+<!-- Section 5: Incident Tasks & Child Incidents -->
+<section class="content-section" id="incident-tasks">
+<h2>Tasks and child incidents</h2>
+<p>Two ways to share the work. They look alike and are not.</p>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th></th><th>Incident task, <code>incident_task</code></th><th>Child incident, <code>incident.parent_incident</code></th></tr></thead><tbody><tr><td>Means</td><td>“Do this part for me”</td><td>“This is the same outage”</td></tr>
+<tr><td>Created by</td><td>The person who owns the incident</td><td>More people calling</td></tr>
+<tr><td>Has a caller</td><td>No</td><td>Yes, and they want an answer</td></tr></tbody></table></div>
+<h3>When the parent moves</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Parent becomes</th><th>Child incidents</th><th>Open incident tasks</th></tr></thead><tbody><tr><td>In Progress</td><td>In Progress</td><td>No change</td></tr>
+<tr><td>On Hold, awaiting change, problem or vendor</td><td>On Hold, with the same reason</td><td>No change</td></tr>
+<tr><td>On Hold, awaiting caller</td><td><strong>Not changed</strong>: the callers are different people</td><td>No change</td></tr>
+<tr><td>Resolved</td><td>Resolved, with the notes copied</td><td>No change</td></tr>
+<tr><td>Closed</td><td>Not closed. Each caller confirms, or the closing job does it</td><td>Closed Incomplete</td></tr>
+<tr><td>Canceled</td><td>No change</td><td>Closed Skipped</td></tr>
+<tr><td>Reopened by an agent</td><td>Reopened too</td><td>No change</td></tr>
+<tr><td>Reopened by the caller</td><td>Not reopened</td><td>No change</td></tr></tbody></table></div>
+<p>The last column is controlled by <code>com.snc.incident.incident_task.closure</code>. If your process says that nobody may resolve an incident while a task is open, you have to build that rule yourself.</p>
+</section>
 
-                    <div class="tab-panel active" id="tab-states">
-                        <h3>Incident State Values (Integers)</h3>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>State Label</th>
-                                    <th>Integer Value</th>
-                                    <th>Operational Meaning & System Behavior</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>New</strong></td>
-                                    <td><code>1</code></td>
-                                    <td>Incident logged (via Portal, Email, or Integration). Unassigned or awaiting agent triage. Response SLA clock is running.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>In Progress</strong></td>
-                                    <td><code>2</code></td>
-                                    <td>Technician assigned and actively investigating. Response SLA stops; Resolution SLA continues ticking.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>On Hold</strong></td>
-                                    <td><code>3</code></td>
-                                    <td>Work temporarily blocked. Requires mandatory <code>hold_reason</code>. Pauses Resolution SLA timers for specific hold reasons.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Resolved</strong></td>
-                                    <td><code>6</code></td>
-                                    <td>Service restored. Mandatory <code>close_code</code> and <code>close_notes</code> required. Resolution SLA stops. Notification sent to caller.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Closed</strong></td>
-                                    <td><code>7</code></td>
-                                    <td>Final read-only state. Auto-closed after caller verification window or manually confirmed. No further edits permitted.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Canceled</strong></td>
-                                    <td><code>8</code></td>
-                                    <td>Ticket invalidated as a duplicate, test record, or spam. Resolution SLA cancelled.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="tab-panel" id="tab-on-hold">
-                        <h3>On-Hold Reasons (<code>hold_reason</code>)</h3>
-                        <p>When the state is changed to <code>On Hold (3)</code>, a UI Policy makes <code>hold_reason</code> mandatory:</p>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Hold Reason</th>
-                                    <th>Integer Value</th>
-                                    <th>Impact on Resolution SLA</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><code>Awaiting Caller</code></td>
-                                    <td><code>1</code></td>
-                                    <td><strong>Paused.</strong> The ball is in the user's court to provide screenshots or additional logs.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Awaiting Evidence</code></td>
-                                    <td><code>2</code></td>
-                                    <td><strong>Running.</strong> Resolver gathering technical packet captures or audit logs.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Awaiting Problem</code></td>
-                                    <td><code>3</code></td>
-                                    <td><strong>Paused or Running (Configurable).</strong> Waiting on Problem Management squad to determine workaround.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Awaiting Vendor</code></td>
-                                    <td><code>4</code></td>
-                                    <td><strong>Paused.</strong> Dependent on external third-party hardware/software vendor support.</td>
-                                </tr>
-                                <tr>
-                                    <td><code>Awaiting Change</code></td>
-                                    <td><code>5</code></td>
-                                    <td><strong>Paused.</strong> Waiting on scheduled Emergency or Normal RFC change deployment window.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="tab-panel" id="tab-resolution">
-                        <h3>Resolution & Automated Closure Rules</h3>
-                        <p>When resolving an incident, ServiceNow enforces complete documentation before closing the ticket:</p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Resolution Code (<code>close_code</code>):</strong> Standardized classification (e.g., <em>Solved (Workaround)</em>, <em>Solved (Permanently)</em>, <em>Solved by Caller</em>, <em>Not Solved (Not Reproducible)</em>).</li>
-                            <li><strong>Resolution Notes (<code>close_notes</code>):</strong> Detailed narrative of steps executed to restore service. Can be automatically pushed to Knowledge Base via KCS.</li>
-                            <li><strong>Auto-Close Scheduled Job:</strong> Out of the box, the <code>incident autoclose</code> scheduled job queries all incidents where <code>state = 6 (Resolved)</code> for more than <strong>5 days</strong> (configured via <code>glide.ui.autoclose.time</code> property) and transitions them to <code>state = 7 (Closed)</code>.</li>
-                        </ul>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 3: Priority Matrix -->
-            <section class="content-section" id="priority-matrix">
-                <h2>Priority Engine & VIP Escalation</h2>
-                <p>
-                    ServiceNow calculates ticket <strong>Priority (<code>priority</code>)</strong> automatically using 
-                    <strong>Data Lookup Rules (<code>dl_u_priority</code>)</strong> based on the intersection of 
-                    <strong>Impact</strong> (scope of business disruption) and <strong>Urgency</strong> (business time-sensitivity).
-                </p>
-
-                <div class="formula-block">
-                    <div class="formula-content">
-                        <em>Priority</em> <span class="formula-operator">=</span> <em>Impact</em> <span class="formula-operator">×</span> <em>Urgency</em>
-                    </div>
-                    <div class="formula-caption">ServiceNow ITIL Data Lookup Priority Formula</div>
-                </div>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Data Lookup Priority Calculation Matrix</div>
-                    <table class="data-table" style="text-align: center;">
-                        <thead>
-                            <tr>
-                                <th rowspan="2" style="vertical-align: middle;">Impact</th>
-                                <th colspan="3">Urgency</th>
-                            </tr>
-                            <tr>
-                                <th>1 - High</th>
-                                <th>2 - Medium</th>
-                                <th>3 - Low</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr>
-                                <td><strong>1 - High (Enterprise / Multiple Services)</strong></td>
-                                <td style="background: rgba(239, 68, 68, 0.2); font-weight: bold; color: #f87171;">1 - Critical (P1)</td>
-                                <td style="background: rgba(249, 115, 22, 0.2); font-weight: bold; color: #fb923c;">2 - High (P2)</td>
-                                <td style="background: rgba(234, 179, 8, 0.2); font-weight: bold; color: #facc15;">3 - Moderate (P3)</td>
-                            </tr>
-                            <tr>
-                                <td><strong>2 - Medium (Department / Workgroup)</strong></td>
-                                <td style="background: rgba(249, 115, 22, 0.2); font-weight: bold; color: #fb923c;">2 - High (P2)</td>
-                                <td style="background: rgba(234, 179, 8, 0.2); font-weight: bold; color: #facc15;">3 - Moderate (P3)</td>
-                                <td style="background: rgba(59, 130, 246, 0.2); font-weight: bold; color: #60a5fa;">4 - Low (P4)</td>
-                            </tr>
-                            <tr>
-                                <td><strong>3 - Low (Single User / Non-Critical)</strong></td>
-                                <td style="background: rgba(234, 179, 8, 0.2); font-weight: bold; color: #facc15;">3 - Moderate (P3)</td>
-                                <td style="background: rgba(59, 130, 246, 0.2); font-weight: bold; color: #60a5fa;">4 - Low (P4)</td>
-                                <td style="background: rgba(107, 114, 128, 0.2); font-weight: bold; color: #9ca3af;">5 - Planning (P5)</td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-                <div class="info-card info-card--tip">
-                    <div class="info-card-title">VIP Caller Escalation Handling</div>
-                    <p>
-                        When the caller is flagged as a VIP (<code>sys_user.vip = true</code>), client scripts apply 
-                        visual highlight decorations (red badge icon) next to the caller name. Additionally, business rules 
-                        can automatically bump the <strong>Urgency</strong> from Low to Medium or High, ensuring executive incidents 
-                        trigger aggressive SLA targets and prioritized agent routing.
-                    </p>
-                </div>
-            </section>
-
-            <!-- Section 4: Major Incident Management -->
-            <section class="content-section" id="major-incident-mgmt">
-                <h2>Major Incident Management (MIM)</h2>
-                <p>
-                    A <strong>Major Incident</strong> is an outage with significant business disruption or financial/reputational risk, 
-                    demanding immediate mobilization of cross-functional technical teams, executive leadership, and structured communications.
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Major Incident Candidate Lifecycle & Resolution Flow</div>
-                    <div class="mermaid">
-                    graph TD
-                        INC["P1/P2 Critical Incident Logged<br>Priority 1/2 or Critical Service Impact"] -->|Trigger Rule / Agent Action| PROP["Candidate Proposed<br><code>major_incident_state = proposed</code>"]
-                        PROP --> DEC{"Major Incident Manager Assessment"}
-                        
-                        DEC -->|Approved / Promoted| ACC["Accepted Major Incident<br><code>major_incident_state = accepted</code>"]
-                        DEC -->|Rejected / Demoted| REJ["Candidate Rejected<br><code>major_incident_state = rejected</code>"]
-                        
-                        REJ --> NORM["Standard Incident Restoration Workflow"]
-                        
-                        ACC --> MIMW["Launch Major Incident Workbench Cockpit"]
-                        
-                        MIMW --> COMM["Incident Alerts & Multi-Channel Broadcast<br>(<code>incident_alert</code> / SMS / Portal Banner)"]
-                        MIMW --> CONF["Launch Technical & Executive Bridges<br>(Teams / Zoom Conference Integration)"]
-                        MIMW --> SQUAD["Mobilize On-Call Resolver Squads<br>(Network, Database, Cloud Infrastructure)"]
-                        
-                        COMM --> RESOLV["Service Restored & Operational Health Validated"]
-                        CONF --> RESOLV
-                        SQUAD --> RESOLV
-                        
-                        RESOLV --> PIR["Automated Post-Incident Review (PIR) & CIM Action Items"]
-                    </div>
-                </div>
-
-                <div class="tabs-container">
-                    <div class="tabs-header">
-                        <button class="tab-btn active" data-tab="tab-mim-workbench">Major Incident Workbench</button>
-                        <button class="tab-btn" data-tab="tab-mim-comms">Communication Plans & Alerts</button>
-                        <button class="tab-btn" data-tab="tab-mim-pir">Post-Incident Review (PIR)</button>
-                    </div>
-
-                    <div class="tab-panel active" id="tab-mim-workbench">
-                        <h3>The Major Incident Workbench Cockpit</h3>
-                        <p>
-                            Built within the Next Experience and Service Operations Workspace, the MIM Workbench provides:
-                        </p>
-                        <ul class="feature-bullet-list">
-                            <li><strong>Live Crisis Timeline:</strong> Displays chronological timeline of all activities, child incident spikes, and state changes.</li>
-                            <li><strong>Impacted Services & CIs:</strong> Real-time dependency health widgets showing upstream business offerings affected.</li>
-                            <li><strong>Conference Bridge Coordination:</strong> One-click launch of Microsoft Teams / Zoom bridges with automated dial-in for on-call engineers.</li>
-                        </ul>
-                    </div>
-
-                    <div class="tab-panel" id="tab-mim-comms">
-                        <h3>Structured Communications (<code>incident_alert</code>)</h3>
-                        <p>
-                            During an active P1 crisis, technical engineers must focus on restoration rather than answering emails. 
-                            The MIM module uses <strong>Incident Communication Plans (ICP)</strong> to deliver pre-templated updates:
-                        </p>
-                        <table class="data-table">
-                            <thead>
-                                <tr>
-                                    <th>Communication Channel</th>
-                                    <th>Target Audience</th>
-                                    <th>Frequency / Trigger</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td><strong>Executive Briefing</strong></td>
-                                    <td>C-Level, VP of Infrastructure</td>
-                                    <td>Every 30 minutes during active P1 outage.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>Technical Status</strong></td>
-                                    <td>Resolver teams, DBAs, Network Eng</td>
-                                    <td>Continuous live chat & bridge notes.</td>
-                                </tr>
-                                <tr>
-                                    <td><strong>User Advisory</strong></td>
-                                    <td>All Employees / Customer Portal Banner</td>
-                                    <td>Initial detection, major update, final resolution.</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="tab-panel" id="tab-mim-pir">
-                        <h3>Post-Incident Review (PIR)</h3>
-                        <p>
-                            Once the major incident resolves, the system generates a structured <strong>PIR Report</strong> capturing:
-                        </p>
-                        <ol>
-                            <li>Total Business Downtime (MTTR - Mean Time to Resolution).</li>
-                            <li>SLA Compliance analysis.</li>
-                            <li>Timeline of key diagnostic breakthroughs and remediation steps.</li>
-                            <li>Associated Problem records and Continual Improvement Initiatives (`sn_cim_register`).</li>
-                        </ol>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 5: Incident Tasks & Child Incidents -->
-            <section class="content-section" id="incident-tasks">
-                <h2>Incident Tasks & Child Incidents</h2>
-                <p>
-                    Complex outages require parallel diagnostic investigations across multiple squads without fracturing ticket ownership:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Incident Tasks (<code>incident_task</code>)</h4>
-                        </div>
-                        <p>
-                            Extends <code>task</code>. Used to delegate specific action items to specialized groups 
-                            (e.g., <em>"Network squad: Check firewall dropped packets"</em>, <em>"DBA squad: Check connection pool exhaustion"</em>). 
-                            The parent incident cannot be resolved until all mandatory incident tasks are completed.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Child Incidents & Synchronization</h4>
-                        </div>
-                        <p>
-                            When 500 users report the same outage, tickets are linked via <code>incident.parent_incident</code>. 
-                            Out-of-the-box business rules leverage <code>IncidentUtils</code> to synchronize work notes, 
-                            copy state transitions, and automatically resolve all 500 child tickets when the master parent is resolved.
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 6: On-Call Escalation -->
-            <section class="content-section" id="on-call-escalation">
-                <h2>On-Call Rosters & Automated Paging</h2>
-                <p>
-                    High-priority incidents must reach the correct subject matter expert immediately, regardless of time zone:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">On-Call Escalation Roster Flow</div>
-                    <div class="mermaid">
-                    graph TD
-                        P1[P1 Critical Incident Assigned to 'Database Support'] --> ROTA[Query cmn_rota: Primary On-Call Engineer]
-                        ROTA --> PUSH1[Send Push Notification & SMS via Notify]
-                        PUSH1 --> ACK{Acknowledged within 15 Mins?}
-                        ACK -->|Yes| WORK[Engineer Accepts & Starts Work]
-                        ACK -->|No Response| ESC1[Escalation Tier 2: Secondary On-Call]
-                        ESC1 --> PUSH2[Send SMS & Automated Voice Call]
-                        PUSH2 --> ACK2{Acknowledged?}
-                        ACK2 -->|Yes| WORK
-                        ACK2 -->|No Response| ESC2[Escalation Tier 3: Duty Manager / VP Escalation]
-                    </div>
-                </div>
-
-                <div class="info-card info-card--tip">
-                    <div class="info-card-title">Key Tables in On-Call Scheduling</div>
-                    <p>
-                        <strong><code>cmn_rota</code>:</strong> Shift schedule for the group (e.g., APAC Day Shift, EMEA Shift, US Shift).<br>
-                        <strong><code>cmn_rota_member</code>:</strong> Engineers assigned to rotation slots.<br>
-                        <strong><code>cmn_schedule_span</code>:</strong> Exact date/time duration blocks of each shift rotation.
-                    </p>
-                </div>
-            </section>
-
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<!-- Section 6: On-Call Escalation -->
+<section class="content-section" id="on-call-escalation">
+<h2>On-call rotas and escalation</h2>
+<p>When a priority 1 lands at 3 a.m., On-Call Scheduling finds the right person and keeps trying until somebody answers.</p>
+<div class="diagram-block"><div class="diagram-title">Who gets the call</div><div class="mermaid">
+graph TD
+    A["P1 incident assigned to Database Support"] --&gt; B{"Trigger rule matches? (trigger_rule)"}
+    B --&gt;|Yes| C["Find the active shift (cmn_rota)"]
+    C --&gt; D["Primary roster (cmn_rota_roster)"]
+    D --&gt; E["Contact the member on duty"]
+    E --&gt; F{"Accepted in time?"}
+    F --&gt;|Yes| G["Incident assigned, escalation ends"]
+    F --&gt;|No| H["Next attempt, next member, then the secondary roster"]
+    H --&gt; E
+    H --&gt; I["Catch-all: group manager"]
+    class B,F key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Piece</th><th>Table</th><th>Remember</th></tr></thead><tbody><tr><td>Shift</td><td><code>cmn_rota</code></td><td>Belongs to a group and has a schedule</td></tr>
+<tr><td>Roster</td><td><code>cmn_rota_roster</code></td><td>Primary, secondary… tried in order</td></tr>
+<tr><td>Member</td><td><code>cmn_rota_member</code></td><td>Position in the rotation</td></tr>
+<tr><td>Cover and time off</td><td><code>roster_schedule_span</code></td><td>Always check this when “the wrong person was called”</td></tr>
+<tr><td>Live escalation</td><td><code>on_call_escalation</code></td><td>One per incident being escalated</td></tr>
+<tr><td>Each attempt</td><td><code>on_call_escalation_con_attempt</code></td><td>Your evidence for a review</td></tr></tbody></table></div>
+<div class="info-card info-card--tip"><div class="info-card-title">Test it in daylight</div><p>Raise a test incident for each group, and confirm that contact preferences and phone numbers are real. Rotas are usually right and phone numbers are often not.</p></div>
+</section>

@@ -1,231 +1,100 @@
-<%- include('../../partials/head', { title: 'Flow Designer & Workflows — Basics | SN Learn', styles: ['/styles/module-layout.css'] }) %>
-<%- include('../../partials/navbar', { activeTab: 'basics' }) %>
+<!-- Section 1: What is Flow Designer -->
+<section class="content-section" id="what-is-flow">
+<h2>What a flow is</h2>
+<p>A flow is a list of steps that begins when something happens: “When a high-priority incident is created, tell the on-call manager. If nobody accepts in ten minutes, tell their manager.”</p>
+<p>You build it in <strong>Workflow Studio</strong> (called Flow Designer in earlier releases) by choosing steps from a list. There is no code unless you want some. Each run keeps a record of what it did, with the data at every step, so you can see why something went wrong last Tuesday.</p>
+<p>The older <strong>Workflow</strong> editor, with its boxes and arrows, still runs. You will meet it in instances that have been around for a while. Do not start anything new in it.</p>
+</section>
 
-<main class="irm-page">
-    <div class="irm-page-layout">
-        <aside class="irm-sidebar">
-            <%- include('../../partials/sidebar-nav', { module: 'basics', moduleLabel: 'Basics', activePage: typeof activePage !== 'undefined' ? activePage : 'flow-designer' }) %>
-            <div class="sidebar-section toc-section">
-                <div class="sidebar-label">On This Page</div>
-                <nav class="sidebar-nav">
-                    <a href="#what-is-flow" class="toc-link">What is Flow Designer?</a>
-                    <a href="#three-pillars" class="toc-link">The 3 Pillars (Triggers, Actions, Logic)</a>
-                    <a href="#data-pills" class="toc-link">Data Pills &amp; Visual Mapping</a>
-                    <a href="#case-study" class="toc-link">Step-by-Step Flow Case Study</a>
-                    <a href="#flow-vs-br" class="toc-link">Flow Designer vs. Business Rules</a>
-                </nav>
-            </div>
-        </aside>
+<!-- Section 2: Three Pillars -->
+<section class="content-section" id="three-pillars">
+<h2>Trigger, actions, logic</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Part</th><th>Asks</th><th>Examples</th></tr></thead><tbody><tr><td><strong>Trigger</strong></td><td>When does it start?</td><td>A record is created or updated. Every Monday at 8:00. A catalog item was ordered. An email arrived. An API was called</td></tr>
+<tr><td><strong>Actions</strong></td><td>What does it do?</td><td>Create Record, Update Record, Look Up Records, Ask for Approval, Send Email, Create Task, Log</td></tr>
+<tr><td><strong>Flow logic</strong></td><td>In which order, and how often?</td><td>If, Else, For Each, Do Until, Wait, Go back to, Make a decision, End</td></tr></tbody></table></div>
+<p>More actions come in <strong>spokes</strong>: Slack, Microsoft Teams, Jira, Active Directory and hundreds of others. Some need an Integration Hub licence.</p>
+<h3>When a record trigger runs</h3>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Setting</th><th>Meaning</th></tr></thead><tbody><tr><td>Once</td><td>Only the first time the condition is true for this record</td></tr>
+<tr><td>For each unique change</td><td>Each time the watched fields change</td></tr>
+<tr><td>Only if not currently running</td><td>Not while an earlier run is still waiting</td></tr>
+<tr><td>For every update</td><td>Every save. Rarely what you want</td></tr></tbody></table></div>
+</section>
 
-        <div class="irm-content">
-            <div class="content-header">
-                <div class="breadcrumb">
-                    <a href="/">Home</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <a href="/basics">Basics</a>
-                    <span class="breadcrumb-sep">›</span>
-                    <span>Flow Designer &amp; Workflows</span>
-                </div>
-                <h1 class="content-title">No-Code Automation: <span class="gradient-text">Flow Designer &amp; Workflows</span></h1>
-                <p class="content-subtitle">
-                    Automate complex enterprise business processes without writing scripts — understand triggers, actions, 
-                    flow logic, drag-and-drop data pills, and multi-stage approval pipelines.
-                </p>
-            </div>
+<!-- Section 3: Data Pills -->
+<section class="content-section" id="data-pills">
+<h2>Data pills</h2>
+<p>Each step produces data for the steps after it. The data shows up on the right as <strong>pills</strong> that you drag into place: the trigger’s incident, its caller, the caller’s manager, that person’s email.</p>
+<p>You are dot-walking without typing. If a pill is empty when the flow runs, look one step back: the reference before it was probably empty.</p>
+<p>When a value needs a small change, such as capital letters, a date three days later, or the first ten characters, use a <strong>transform function</strong> on the pill. Write an inline script only if none fits.</p>
+</section>
 
-            <!-- Section 1: What is Flow Designer -->
-            <section class="content-section" id="what-is-flow">
-                <h2>What is Flow Designer?</h2>
-                <p>
-                    Historically, automating multi-step enterprise workflows required writing complex JavaScript code across 
-                    legacy Workflow Editors and script engines.
-                </p>
-                <p>
-                    <strong>Flow Designer</strong> is ServiceNow's modern, natural-language automation environment that enables 
-                    both non-technical administrators and professional developers to build end-to-end automations visually.
-                </p>
+<section class="content-section" id="building-blocks">
+<h2>Flows, subflows and actions</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Piece</th><th>What it is</th><th>When to use it</th></tr></thead><tbody><tr><td>Flow</td><td>Starts from a trigger and runs steps</td><td>The process itself</td></tr>
+<tr><td>Subflow</td><td>Steps with inputs and outputs but no trigger</td><td>Logic shared by several flows, or called from script</td></tr>
+<tr><td>Action</td><td>One reusable step built from script, REST or lookup steps</td><td>Anything you would otherwise paste into two flows</td></tr>
+<tr><td>Decision table</td><td>Rows of conditions with an answer each</td><td>Replacing a tower of nested ifs</td></tr>
+<tr><td>Playbook</td><td>Stages and activities a person can see and work through</td><td>Processes people follow, such as onboarding</td></tr></tbody></table></div>
+<p>These are designed in <strong>Workflow Studio</strong>, which brought Flow Designer, playbooks and decision tables together. Definitions are stored in <code>sys_hub_flow</code> and <code>sys_hub_action_type_definition</code>.</p>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Natural Language Assembly</h4>
-                        </div>
-                        <p>
-                            Workflows read like plain English sentences: 
-                            <em>"When a high-priority incident is created, ask the On-Call Manager for approval, then create a task for Network Support."</em>
-                        </p>
-                    </div>
+<section class="content-section" id="errors">
+<h2>When a flow goes wrong</h2>
+<ul><li>Turn on the <strong>error handler</strong> section and use it to log, notify and tidy up. Without it a failed step just ends the flow.</li><li>Wrap risky steps such as REST calls in a <strong>Try</strong> block, and check the status code output.</li><li>Open the execution from the record’s flow context, <code>sys_flow_context</code>, to see every step with its real inputs and outputs.</li><li>Raise the reporting level while you debug, then turn it back down. Full reporting on a busy flow fills tables quickly.</li></ul>
+<div class="info-card info-card--warning"><div class="info-card-title">Run as matters</div><p>A flow can run as the system user or as whoever triggered it. System user sees everything, which hides access problems in testing and can leak data in production.</p></div>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Live Execution Tracking</h4>
-                        </div>
-                        <p>
-                            Every time a flow runs, Flow Designer captures a detailed execution log showing exactly which branch 
-                            executed, how long each step took, and what data passed through each node.
-                        </p>
-                    </div>
-                </div>
-            </section>
+<section class="content-section" id="from-script">
+<h2>Calling a flow from script</h2>
+<div class="code-block"><div class="code-header"><span class="code-lang">Run a subflow and use its output</span></div><pre><code class="language-javascript">try {
+    var result = sn_fd.FlowAPI.getRunner()
+        .subflow('x_acme_onboard.create_accounts')   // scope.internal_name
+        .inBackground()                              // or inForeground() to wait
+        .withInputs({ user: userGr, tier: 'standard' })
+        .run();
+    gs.info('Started ' + result.getContextId());
+} catch (ex) {
+    gs.error('Onboarding subflow failed: ' + ex.getMessage());
+}</code></pre></div>
+</section>
 
-            <!-- Section 2: Three Pillars -->
-            <section class="content-section" id="three-pillars">
-                <h2>The 3 Core Pillars of Flow Designer</h2>
-                <p>
-                    Every automated process in Flow Designer is composed of three building blocks:
-                </p>
+<section class="content-section" id="flow-checklist">
+<h2>Before you activate</h2>
+<ol><li>The trigger condition is as narrow as it can be. “Updated” on <code>task</code> will run constantly.</li><li>The flow cannot trigger itself by updating the record it watches.</li><li>Waits have a timeout.</li><li>Every approval has a path for rejection and for nobody answering.</li><li>It has been tested as a normal user, not as admin.</li></ol>
+</section>
 
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>1. Triggers (When should this run?)</h4>
-                        </div>
-                        <p>
-                            • <strong>Record Triggers:</strong> Runs when a record is <em>Created</em>, <em>Updated</em>, or <em>Created or Updated</em>.
-                            <br>• <strong>Scheduled Triggers:</strong> Runs at set intervals (e.g. every Monday at 8:00 AM).
-                            <br>• <strong>Application Triggers:</strong> Inbound REST webhooks or Service Catalog requests.
-                        </p>
-                    </div>
+<!-- Section 4: Case Study -->
+<section class="content-section" id="case-study">
+<h2>A worked example</h2>
+<p>A new starter needs a laptop. Above a certain price, the head of department has to agree.</p>
+<div class="diagram-block"><div class="diagram-title">The flow</div><div class="mermaid">
+graph TD
+  T["Trigger&lt;br/&gt;Service Catalog"] --&gt; G["Get Catalog Variables"]
+  G --&gt; I{"If: price is&lt;br/&gt;over 1,500"}
+  I --&gt;|yes| A["Ask for Approval&lt;br/&gt;head of department"]
+  I --&gt;|no| K
+  A --&gt;|approved| K["Create Catalog Task&lt;br/&gt;prepare, and wait"]
+  A --&gt;|rejected| R["Send Email with the reason&lt;br/&gt;and end"]
+  K --&gt; H["Create Catalog Task&lt;br/&gt;hand over, and wait"]
+  H --&gt; C["Update Record&lt;br/&gt;item is complete"]
+  class I,A key
+</div></div>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>Decision</th><th>Why</th></tr></thead><tbody><tr><td>The limit is a system property</td><td>It will change, and then nobody has to touch the flow</td></tr>
+<tr><td>The approval has a due date</td><td>A manager on holiday should not stop a new starter</td></tr>
+<tr><td>Rejection sends the reason</td><td>Otherwise it creates a phone call</td></tr>
+<tr><td>Each task waits</td><td>Two teams should not start at the same time</td></tr></tbody></table></div>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>2. Actions (What should happen?)</h4>
-                        </div>
-                        <p>
-                            Pre-built operational steps:
-                            <br>• <em>Ask for Approval</em>
-                            <br>• <em>Create Task</em> or <em>Update Record</em>
-                            <br>• <em>Send Email Notification</em>
-                            <br>• <em>Look Up Records</em>
-                            <br>• Integration spokes (Post to Slack, create Jira ticket).
-                        </p>
-                    </div>
+<!-- Section 5: Flow Designer vs Business Rules -->
+<section class="content-section" id="flow-vs-br">
+<h2>Flow or business rule?</h2>
+<div class="data-table-wrapper"><table class="data-table"><thead><tr><th>You want to</th><th>Use</th><th>Because</th></tr></thead><tbody><tr><td>Stop a save, or set a value before it</td><td>Business rule, <code>before</code></td><td>A flow starts after the save</td></tr>
+<tr><td>Wait for a person or a date</td><td>Flow</td><td>A rule cannot wait</td></tr>
+<tr><td>Send work to several teams in order</td><td>Flow</td><td>You can see where it is</td></tr>
+<tr><td>Do something on every save of a busy table</td><td>Business rule</td><td>Starting a flow costs more</td></tr>
+<tr><td>Connect to another product</td><td>Flow, with a spoke</td><td>Sign-in and errors are handled</td></tr>
+<tr><td>Let someone who does not code look after it</td><td>Flow</td><td>They can read it</td></tr></tbody></table></div>
+<p>If both would work, choose the flow. More people will be able to change it after you.</p>
+</section>
 
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>3. Flow Logic (How should it branch?)</h4>
-                        </div>
-                        <p>
-                            Decision structures:
-                            <br>• <em>If / Else If / Else</em> conditions.
-                            <br>• <em>For Each</em> loops (processing arrays of records).
-                            <br>• <em>Wait for Condition</em> (pausing until a field changes).
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 3: Data Pills -->
-            <section class="content-section" id="data-pills">
-                <h2>Data Pills &amp; Visual Drag-and-Drop Mapping</h2>
-                <p>
-                    How do you pass data from step 1 into step 4? Through <strong>Data Pills</strong>:
-                </p>
-
-                <div class="feature-grid">
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>What is a Data Pill?</h4>
-                        </div>
-                        <p>
-                            A visual pill representing a variable output from any previous step in the flow. 
-                            For example: <code>[1. Trigger - Incident &gt; Caller &gt; Manager &gt; Email]</code>.
-                        </p>
-                    </div>
-
-                    <div class="feature-card">
-                        <div class="feature-card-header">
-                            <h4>Zero Code Mapping</h4>
-                        </div>
-                        <p>
-                            Instead of writing string concatenations in JavaScript, you drag the <em>Caller Name</em> data pill 
-                            directly into the <em>To</em> box of an email notification step!
-                        </p>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 4: Case Study -->
-            <section class="content-section" id="case-study">
-                <h2>Step-by-Step Case Study: VIP Hardware Request Flow</h2>
-                <p>
-                    Let's trace a real-world enterprise approval and fulfillment flow built in Flow Designer:
-                </p>
-
-                <div class="diagram-block">
-                    <div class="diagram-title">Visual Automation Pipeline in Flow Designer</div>
-                    <div class="mermaid">
-                    graph TD
-                        TRG["1. Trigger: Service Catalog Request submitted<br>Item = Executive Laptop Package"] --> LKP["2. Look Up Record: Fetch Requester's Department Budget"]
-                        
-                        LKP --> COND{"3. Flow Logic: Is Cost > $2,000?"}
-                        COND -->|Yes| APPR["4. Ask for Approval: Send notification to Department VP"]
-                        COND -->|No| AUTO["Skip Approval: Auto-approve standard order"]
-                        
-                        APPR --> WAIT{"Approval Decision"}
-                        WAIT -->|Approved| TASK["5. Create Catalog Task (SCTASK): Dispatch to IT Procurement"]
-                        WAIT -->|Rejected| REJ["Send Rejection Email to Employee &amp; Close Request"]
-                        
-                        AUTO --> TASK
-                        TASK --> CLOSE["6. Wait for SCTASK completion $\rightarrow$ Mark Request Closed Complete"]
-                    </div>
-                </div>
-            </section>
-
-            <!-- Section 5: Flow Designer vs Business Rules -->
-            <section class="content-section" id="flow-vs-br">
-                <h2>When to Use Flow Designer vs. Business Rules</h2>
-                <p>
-                    A common question for new ServiceNow developers is knowing when to build a Flow vs. writing a Business Rule:
-                </p>
-
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th>Scenario</th>
-                            <th>Best Choice</th>
-                            <th>Why</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Multi-day approval workflow with email reminders.</td>
-                            <td><strong>Flow Designer</strong></td>
-                            <td>Flows can pause, wait for days, and resume cleanly without tying up server threads.</td>
-                        </tr>
-                        <tr>
-                            <td>Validating field values and stopping invalid saves before SQL commit.</td>
-                            <td><strong>Business Rule (`before`)</strong></td>
-                            <td>Business Rules run in milliseconds synchronously inside the database transaction.</td>
-                        </tr>
-                        <tr>
-                            <td>Fulfilling Service Catalog order items across multiple teams.</td>
-                            <td><strong>Flow Designer</strong></td>
-                            <td>Built-in catalog item triggers, sequential task generation, and stage visualizers.</td>
-                        </tr>
-                        <tr>
-                            <td>High-frequency math calculation on every single record update.</td>
-                            <td><strong>Business Rule (`before`)</strong></td>
-                            <td>Zero execution overhead for instant mathematical field population.</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </section>
-
-            <!-- Page Navigation Footer -->
-            <nav class="page-nav">
-                <a href="/basics/server-scripting" class="page-nav-link page-nav-link--prev">
-                    <span class="page-nav-label">← Previous Page</span>
-                    <span class="page-nav-title">Business Rules &amp; Script Includes</span>
-                </a>
-                <a href="/basics/security-and-scopes" class="page-nav-link page-nav-link--next">
-                    <span class="page-nav-label">Next Page →</span>
-                    <span class="page-nav-title">Security, Roles &amp; Update Sets</span>
-                </a>
-            </nav>
-
-        </div>
-    </div>
-</main>
-
-<%- include('../../partials/footer', { scripts: ['/scripts/module.js'] }) %>
+<!-- Page Navigation Footer -->
