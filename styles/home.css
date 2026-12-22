@@ -11,7 +11,6 @@
 .track-hit { stroke: transparent; stroke-width: 26; }
 .route .stop circle { fill: var(--panel); stroke: var(--ink); stroke-width: 3; transition: r .14s; }
 .route .stop .halo { fill: transparent; stroke: none; }
-.route .stop.been circle:last-child { fill: var(--ink); }
 .route .stop:is(:hover, :focus-visible) circle:last-child { r: 11; fill: var(--line); }
 .stop:focus-visible, .change:focus-visible, .terminus:focus-visible { outline: none; }
 .map:has(.route:hover) .route:not(:hover) .track { opacity: .22; }
@@ -35,7 +34,6 @@
 .ticket strong { margin-top: 18px; font-size: 1.45rem; font-weight: 800; line-height: 1.1; letter-spacing: -.012em; }
 .ticket-blurb { margin: 9px 0 20px; font-size: .98rem; line-height: 1.44; }
 .ticket-foot { margin-top: auto; padding-top: 12px; border-top: 2px solid color-mix(in srgb, currentColor 35%, transparent); display: flex; gap: 20px; font-size: .92rem; }
-.been { margin-left: auto; font-weight: 700; } .been:empty { display: none; }
 
 .shared { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 24px 64px; }
 .shared p { margin-top: 12px; color: var(--ink-2); max-width: 42ch; }

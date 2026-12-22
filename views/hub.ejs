@@ -8,7 +8,7 @@
     </header>
     <ol class="plates" data-plates>
         <% module.pages.forEach(p => { %>
-        <li><a class="plate" href="<%= p.url %>" data-tilt data-stop="<%= p.url %>">
+        <li><a class="plate" href="<%= p.url %>" data-tilt>
             <span class="roundel"><b><%= module.code %></b><i><%= p.no %></i></span>
             <span class="plate-text"><strong><%= p.title %></strong><span><%= p.blurb %></span></span>
         </a></li>

@@ -34,24 +34,30 @@
         const head = document.createElement('div');
         head.className = 'diagram-header-row';
         if (title) head.append(title);
-        head.insertAdjacentHTML('beforeend', `<div class="diagram-toolbar"><button type="button" class="diagram-btn" data-z="-" aria-label="Zoom out">−</button><button type="button" class="diagram-btn" data-z="0" aria-label="Fit to width">Fit</button><button type="button" class="diagram-btn" data-z="+" aria-label="Zoom in">+</button><button type="button" class="diagram-btn" data-z="full">Full screen</button></div>`);
+        head.insertAdjacentHTML('beforeend', `<div class="diagram-toolbar"><button type="button" class="diagram-btn" data-z="-" aria-label="Zoom out">−</button><button type="button" class="diagram-btn" data-z="0" aria-label="Fit the whole diagram">Fit</button><button type="button" class="diagram-btn" data-z="+" aria-label="Zoom in">+</button><button type="button" class="diagram-btn" data-z="full">Full screen</button></div>`);
         block.prepend(head);
         const v = box.view = { scale: 1, w: 0, h: 0 };
         v.set = s => {
             const svg = $('svg', box);
             if (!svg) return;
-            v.scale = Math.max(.3, Math.min(3, s));
+            v.scale = Math.max(.15, Math.min(4, s));
             svg.style.width = v.w * v.scale + 'px';
             svg.style.height = v.h * v.scale + 'px';
         };
-        // Shrinks to fit, but never below a size you can read; past that it scrolls.
-        v.fit = () => v.set(Math.max(.8, Math.min(1.15, (box.clientWidth - 6) / v.w)));
+        // Width and height both count, so the whole diagram is visible at once.
+        v.whole = () => {
+            const big = !!block.closest('dialog');
+            const h = big ? box.offsetHeight : Math.min(parseFloat(getComputedStyle(box).maxHeight) || Infinity, innerHeight - 170);
+            v.set(Math.min(big ? 2 : 1.15, (box.offsetWidth - 8) / v.w, (h - 8) / v.h));
+        };
+        // On the page a diagram opens no smaller than you can read; past that it scrolls until you press Fit.
+        v.fit = () => { v.whole(); if (!block.closest('dialog') && v.scale < .7) v.set(.7); };
         head.addEventListener('click', e => {
             const z = e.target.closest('[data-z]')?.dataset.z;
             if (!z) return;
             if (z === '+') v.set(v.scale * 1.25);
             else if (z === '-') v.set(v.scale / 1.25);
-            else if (z === '0') v.set((box.clientWidth - 6) / v.w);
+            else if (z === '0') { v.whole(); if (!block.closest('dialog')) block.scrollIntoView({ block: 'nearest' }); }
             else full(block, box);
         });
         box.addEventListener('wheel', e => {

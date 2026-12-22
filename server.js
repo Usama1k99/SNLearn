@@ -25,7 +25,7 @@ Object.assign(app.locals, { modules, byId, dict });
 
 /* ---------- Preferences ---------- */
 const THEMES = ['auto', 'zurich', 'helsinki', 'xanadu', 'london', 'vancouver', 'tokyo', 'utah'];
-const DEFAULT_PREFS = { theme: 'auto', textSize: 'm', tilt: true, trains: true, backdrop: false, ringCursor: false };
+const DEFAULT_PREFS = { theme: 'london', textSize: 'm', tilt: true, trains: true, backdrop: false, ringCursor: false };
 
 // Only known keys with sane values are ever stored.
 function cleanPrefs(input = {}) {

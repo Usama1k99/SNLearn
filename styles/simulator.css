@@ -82,3 +82,9 @@
     .route .now button::after { left: -1px; top: 11px; width: 22px; height: 22px; border-width: 5px; }
     .leg-go { position: static; }
 }
+
+/* Reference fields: the column is tinted, and a chip names the table it points to. */
+.cell.ref dt > code { color: var(--line-text); opacity: 1; font-weight: 600; }
+.cell .to { display: inline-block; padding: 0 7px; border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 9px; background: color-mix(in srgb, var(--line) 14%, var(--panel)); color: var(--ink); font: 500 .76rem/1.5 var(--mono); text-decoration: none; overflow-wrap: anywhere; }
+.cell .to:hover { border-color: var(--line); text-decoration: underline; }
+.cell.hot.ref dt > code { color: var(--ink); }

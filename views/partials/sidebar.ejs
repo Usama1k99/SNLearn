@@ -8,7 +8,7 @@
         <a class="side-title" href="<%= module.url %>"><%= module.name %></a>
         <ol class="stops">
             <% module.pages.forEach(p => { const on = p.slug === page.slug; %>
-            <li class="<%= on ? 'on' : '' %>" data-stop="<%= p.url %>">
+            <li class="<%= on ? 'on' : '' %>">
                 <a href="<%= p.url %>"<% if (on) { %> aria-current="page"<% } %>><%= p.title %></a>
                 <% if (on && toc.length) { %>
                 <ol class="toc" id="toc">

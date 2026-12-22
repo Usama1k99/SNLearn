@@ -137,8 +137,9 @@
         const isNew = (row._at || 1) === step && step > 1;
         const cells = columns(table).filter(k => k in row).map(k => {
             const v = read(row[k]), old = before && read(before[k]);
+            const to = v.table || (meta[table].fields[k] || {}).target;
             const changed = old && old.raw !== v.raw;
-            return `<div class="cell${changed || mark.includes(k) ? ' hot' : ''}"><dt>${esc(labelOf(table, k))}${k[0] === '~' ? '' : ` <code>${esc(k)}</code>`}</dt><dd>${show(v)}${changed ? ` <small class="was">was ${old.raw === '' ? 'empty' : esc(old.label)}</small>` : ''}</dd></div>`;
+            return `<div class="cell${to ? ' ref' : ''}${changed || mark.includes(k) ? ' hot' : ''}"><dt>${esc(labelOf(table, k))}${k[0] === '~' ? '' : ` <code>${esc(k)}</code>`}${to ? ` <a class="to" href="/tables/${to}" title="Reference to ${to}">${to}</a>` : ''}</dt><dd>${show(v)}${changed ? ` <small class="was">was ${old.raw === '' ? 'empty' : esc(old.label)}</small>` : ''}</dd></div>`;
         }).join('');
         const rel = [];
         for (const t in db) for (const k of columns(t)) {

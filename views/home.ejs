@@ -18,7 +18,7 @@
                 <path class="track" id="track-<%= l.id %>" d="<%= l.d %>"/>
                 <path class="track-hit" d="<%= l.d %>"/>
                 <% l.stations.forEach(s => { %>
-                <a href="<%= s.url %>" class="stop" data-stop="<%= s.url %>" data-name="<%= s.title %>" data-no="<%= l.code %> <%= s.no %>" aria-label="<%= l.short %> <%= s.no %>: <%= s.title %>"><circle class="halo" cx="<%= s.x %>" cy="<%= s.y %>" r="16"/><circle cx="<%= s.x %>" cy="<%= s.y %>" r="6.5"/></a>
+                <a href="<%= s.url %>" class="stop" data-name="<%= s.title %>" data-no="<%= l.code %> <%= s.no %>" aria-label="<%= l.short %> <%= s.no %>: <%= s.title %>"><circle class="halo" cx="<%= s.x %>" cy="<%= s.y %>" r="16"/><circle cx="<%= s.x %>" cy="<%= s.y %>" r="6.5"/></a>
                 <% }) %>
             </g>
             <% }) %>
@@ -44,7 +44,7 @@
                 <span class="ticket-code"><%= m.code %></span>
                 <strong><%= m.name %></strong>
                 <span class="ticket-blurb"><%= m.blurb %></span>
-                <span class="ticket-foot"><span><%= m.pages.length %> pages</span><span><%= dict.forModule(m.id).length %> tables</span><span class="been" data-been="<%= m.id %>" data-total="<%= m.pages.length %>"></span></span>
+                <span class="ticket-foot"><span><%= m.pages.length %> pages</span><span><%= dict.forModule(m.id).length %> tables</span></span>
             </a></li>
             <% }) %>
         </ul>

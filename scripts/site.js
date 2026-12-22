@@ -39,8 +39,8 @@
 
     /* ---------- Settings ---------- */
     const THEMES = [
-        ['auto', 'Automatic', 'Follows your device'], ['zurich', 'Zurich', 'White'], ['helsinki', 'Helsinki', 'Ice blue'], ['xanadu', 'Xanadu', 'Lilac'],
-        ['london', 'London', 'Slate'], ['vancouver', 'Vancouver', 'Pine'], ['tokyo', 'Tokyo', 'Indigo'], ['utah', 'Utah', 'Canyon']
+        ['london', 'London', 'Night'], ['vancouver', 'Vancouver', 'Pine'], ['tokyo', 'Tokyo', 'Indigo'], ['utah', 'Utah', 'Canyon'],
+        ['zurich', 'Zurich', 'White'], ['helsinki', 'Helsinki', 'Ice blue'], ['xanadu', 'Xanadu', 'Lilac'], ['auto', 'Automatic', 'Follows your device']
     ];
     const settings = $('#settings');
     const mini = '<svg viewBox="0 0 80 50" aria-hidden="true"><path d="M-4 34H22L42 14H84" stroke="var(--line-itsm)"/><path d="M-4 14H22L42 34H84" stroke="var(--line-secops)"/><path d="M58 -4V54" stroke="var(--line-sam)"/><circle cx="32" cy="24" r="6" fill="var(--ground)" stroke="var(--ink)" stroke-width="4"/></svg>';
@@ -153,14 +153,7 @@
     document.addEventListener('click', e => { if (!e.target.closest('.bar')) { nav.classList.remove('open'); menu.setAttribute('aria-expanded', 'false'); } });
     $('.side-toggle')?.addEventListener('click', e => { const b = e.currentTarget; b.setAttribute('aria-expanded', b.getAttribute('aria-expanded') !== 'true'); });
 
-    // Which stops have been visited. Kept in this browser only.
-    const been = new Set(store.get('been', []));
-    if ($('.doc')) {
-        been.add(location.pathname); store.set('been', [...been]);
-        store.set('recent', [location.pathname, ...store.get('recent', []).filter(p => p !== location.pathname)].slice(0, 8));
-    }
-    $$('[data-stop]').forEach(el => el.classList.toggle('been', been.has(el.dataset.stop)));
-    $$('[data-been]').forEach(el => { const n = [...been].filter(p => p.startsWith(`/${el.dataset.been}/`)).length; if (n) el.textContent = n >= +el.dataset.total ? 'All read' : `${n} read`; });
+    if ($('.doc')) store.set('recent', [location.pathname, ...store.get('recent', []).filter(p => p !== location.pathname)].slice(0, 8));
 
     const bar = $('#progress'), toc = $$('#toc a'), marks = toc.map(a => document.getElementById(decodeURIComponent(a.hash.slice(1))));
     let queued = false;
@@ -275,12 +268,27 @@
     });
 
     /* ---------- Ring cursor ---------- */
-    let ring;
-    const move = e => { ring.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`; ring.classList.toggle('over', !!e.target.closest?.('a, button, input, select, summary, label')); };
+    // The ring takes the place of the normal cursor. It is a popover so that it can sit above open dialogs.
+    let ring, layer = null;
+    const root = document.documentElement;
+    function lift() { if (!ring.showPopover) return; if (ring.matches(':popover-open')) ring.hidePopover(); ring.showPopover(); }
+    function move(e) {
+        if (e.pointerType !== 'mouse') return;
+        const top = $$('dialog[open]').pop() || null;
+        if (top !== layer) { layer = top; lift(); }
+        root.classList.add('ring-on'); ring.classList.remove('away');
+        ring.style.transform = `translate(${e.clientX}px, ${e.clientY}px)`;
+        ring.classList.toggle('over', !!e.target.closest?.('a, button, input, select, summary, label'));
+    }
+    const away = () => ring?.classList.add('away');
     function ringState() {
         const want = prefs.ringCursor && fine.matches;
-        if (want && !ring) { ring = document.createElement('div'); ring.className = 'ring'; document.body.append(ring); addEventListener('pointermove', move, { passive: true }); }
-        if (!want && ring) { removeEventListener('pointermove', move); ring.remove(); ring = null; }
+        if (want && !ring) {
+            ring = document.createElement('div'); ring.className = 'ring away'; ring.setAttribute('popover', 'manual'); ring.setAttribute('aria-hidden', 'true');
+            document.body.append(ring); layer = $$('dialog[open]').pop() || null; lift();
+            addEventListener('pointermove', move, { passive: true }); root.addEventListener('pointerleave', away);
+        }
+        if (!want && ring) { removeEventListener('pointermove', move); root.removeEventListener('pointerleave', away); root.classList.remove('ring-on'); ring.remove(); ring = null; }
     }
 
     /* ---------- Backdrop: routes that draw themselves ---------- */
