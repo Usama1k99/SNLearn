@@ -25,7 +25,7 @@
 .win .what { margin-top: 10px; }
 .win .up { font-size: .94rem; color: var(--ink-2); }
 .new { margin-left: 8px; padding: 1px 9px 2px; border-radius: 11px; background: var(--line); color: var(--ground); font-size: .84rem; white-space: nowrap; }
-.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 0 24px; margin-top: 18px; }
+.form { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 0 24px; margin-top: 18px; }
 .cell { padding: 9px 0 10px; border-top: 1px solid var(--rule); min-width: 0; }
 .cell dt { font-size: .86rem; line-height: 1.4; color: var(--ink-2); }
 .cell dt code { background: none; padding: 0; font-size: .8rem; opacity: .85; overflow-wrap: anywhere; }

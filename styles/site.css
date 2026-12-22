@@ -147,7 +147,7 @@ kbd { border: 1px solid var(--rule); border-bottom-width: 2px; border-radius: 4p
 .toc a:hover { color: var(--ink); }
 .toc a[aria-current] { color: var(--line-text); font-weight: 700; border-left-color: var(--line); }
 
-.doc { min-width: 0; width: 100%; max-width: 1060px; margin: 0 auto; padding: 36px 0 72px; }
+.doc { min-width: 0; width: 100%; max-width: 1680px; padding: 36px 0 72px; }
 
 /* Station sign */
 .sign { margin-bottom: 40px; }
@@ -450,6 +450,7 @@ dialog.diagram-full .mermaid svg { flex: none; margin: auto; }
 .form-group :is(input, select, textarea) { min-height: 44px; padding: 8px 12px; border: 1px solid var(--ink-2); border-radius: 5px; background: var(--ground); width: 100%; }
 
 /* ---------- Smaller screens ---------- */
+@media (min-width: 1500px) { .prose p, .prose li, .prose dd { max-width: 96ch; } .info-card, .formula-block { max-width: 104ch; } }
 @media (max-width: 1120px) {
     .find kbd, .find span { display: none; }
     .find { width: 42px; padding: 0; justify-content: center; border-color: transparent; background: none; }
