@@ -6,7 +6,7 @@
     <title><%= title %><%= title.includes('SNLearn') ? '' : ' | SNLearn' %></title>
     <meta name="description" content="<%= locals.description || 'A map of ServiceNow: six modules, every table behind them, and records you can click through.' %>">
     <meta name="color-scheme" content="light dark">
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2">
     <script src="/scripts/boot.js"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -22,7 +22,7 @@
 <a class="skip" href="#main">Skip to content</a>
 <header class="bar" id="bar">
     <a class="brand" href="/" aria-label="SNLearn home">
-        <svg viewBox="0 0 34 24" width="34" height="24" aria-hidden="true"><path d="M2 19H9L17 11H32" fill="none" stroke="var(--line-itsm)" stroke-width="4"/><path d="M2 5H11L17 11" fill="none" stroke="var(--line-secops)" stroke-width="4"/><circle cx="17" cy="11" r="5.5" fill="var(--ground)" stroke="var(--ink)" stroke-width="3"/></svg>
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><g fill="none" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M13.6 26 10 22.5H3.5V7.5H9L13.6 12Z" stroke="#2f86f5"/><path d="M18.4 26 22 22.5H28.5V7.5H23L18.4 12Z" stroke="#22b06e"/><circle cx="16" cy="6.2" r="3" stroke="#f5b91a" stroke-width="3"/></g></svg>
         <span>SNLearn</span>
     </a>
     <% if (locals.page && line) { %>
